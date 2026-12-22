@@ -121,7 +121,7 @@ export function SleepStep({
       <ChoiceGroup
         name="chronotype"
         legend="Left to your own devices, when are you actually awake?"
-        hint="This does not set your wake time  --  it decides which wake time the app will argue for."
+        hint="This does not set your wake time; it decides which wake time the app will argue for."
         value={chronotype}
         options={CHRONOTYPES}
         onChange={onChronotype}
@@ -181,7 +181,7 @@ export function SleepStep({
 
       {sleepTargetMinutes < 420 ? (
         <p className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-xs leading-relaxed text-text-2">
-          Under seven hours, the app will keep raising this  --  not to nag, but because it is the
+          Under seven hours, the app will keep raising this, not to nag, but because it is the
           one input that undermines every other thing on the list. Set it where you honestly
           intend to be and let the advisories do their job.
         </p>

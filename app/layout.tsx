@@ -28,8 +28,8 @@ export const viewport: Viewport = {
   // Hex rather than oklch: `theme-color` is read by the OS chrome, which does not parse
   // the newer colour functions everywhere. These match --surface-0 in both themes.
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#14161c" },
-    { media: "(prefers-color-scheme: light)", color: "#fafafb" },
+    { media: "(prefers-color-scheme: dark)", color: "#111316" },
+    { media: "(prefers-color-scheme: light)", color: "#f9f7f2" },
   ],
 };
 

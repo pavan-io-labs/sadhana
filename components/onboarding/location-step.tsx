@@ -66,7 +66,7 @@ export function LocationStep({
           // Denying the prompt is a choice, not a fault, so it reads differently.
           message:
             error.code === error.PERMISSION_DENIED
-              ? "No location shared  --  pick a city instead, or type a coordinate below."
+              ? "No location shared: pick a city instead, or type a coordinate below."
               : "The device could not fix a position. Pick a city instead.",
         });
       },
@@ -154,7 +154,7 @@ export function LocationStep({
 
       <details className="rounded-lg border border-line bg-surface-2 px-3 py-2.5">
         <summary className="cursor-pointer text-sm font-medium text-text-2">
-          Somewhere else  --  enter a coordinate
+          Somewhere else: enter a coordinate
         </summary>
         {/*
           Keyed on the resolved coordinate so that picking a city above resets these fields

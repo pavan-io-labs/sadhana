@@ -1,143 +1,133 @@
 @import "tailwindcss";
 
 /*
- * Sadhana design tokens.
+ * Sadhana design system: Mineral Almanac.
  *
- * Dark is the base, not an alternative: the first thing this app does each day is get
- * looked at in a dark room around 4:45 AM. Light is an explicit opt-in.
+ * Dark is the base because the app is read before sunrise in a dim room. Light is an
+ * explicit warm-paper opt-in for daytime reading.
  *
- * Everything is expressed in oklch so that the three dosha hues are perceptually
- * matched in lightness - the accent can swap through the day without one period
- * looking louder than another.
+ * Surfaces stay nearly achromatic (warm mineral graphite in dark, archival paper in
+ * light). Dosha accents share matched perceptual lightness and restrained chroma so the
+ * interface can shift from pre-dawn indigo to sage to warm sandstone without shouting.
  *
- * The `@theme inline` block below is deliberate: `inline` makes the generated
- * utilities emit `var(--text-1)` rather than a copied colour value, so a nested
- * `[data-dosha="pitta"]` can re-point `--accent` and every `text-accent` inside it
- * follows. That is the whole mechanism behind the dosha-reactive interface.
+ * `@theme inline` makes Tailwind emit `var(--token)` references instead of baked values,
+ * so any nested `[data-dosha]` subtree re-points `--accent` automatically.
  */
 
 :root {
   color-scheme: dark;
 
-  /* Surfaces, from page to raised. */
-  --surface-0: oklch(0.16 0.012 265);
-  --surface-1: oklch(0.202 0.014 265);
-  --surface-2: oklch(0.25 0.016 265);
-  --surface-3: oklch(0.3 0.018 265);
-  --line: oklch(0.33 0.018 265);
-  --line-strong: oklch(0.45 0.02 265);
+  /* Surfaces: warm mineral graphite, low chroma for pre-dawn calm. */
+  --surface-0: oklch(0.155 0.008 255);
+  --surface-1: oklch(0.192 0.009 255);
+  --surface-2: oklch(0.232 0.01 255);
+  --surface-3: oklch(0.278 0.011 255);
+  --line: oklch(0.295 0.01 255);
+  --line-strong: oklch(0.395 0.012 255);
 
-  /* Text, from primary to muted. */
-  --text-1: oklch(0.95 0.008 265);
-  --text-2: oklch(0.78 0.012 265);
-  --text-3: oklch(0.62 0.014 265);
+  /* Text: high legibility without harsh pure white glare. */
+  --text-1: oklch(0.935 0.006 85);
+  --text-2: oklch(0.76 0.008 255);
+  --text-3: oklch(0.59 0.009 255);
 
-  /* The three doshas. Matched in lightness so no period shouts. */
-  --vata: oklch(0.7 0.14 272);
-  --kapha: oklch(0.73 0.12 166);
-  --pitta: oklch(0.79 0.14 74);
+  /* Dosha accents: restrained chroma, matched lightness. */
+  --vata: oklch(0.70 0.095 268);
+  --kapha: oklch(0.72 0.085 162);
+  --pitta: oklch(0.77 0.105 70);
 
-  /* Status. */
-  --ok: oklch(0.74 0.15 150);
-  --warn: oklch(0.81 0.14 85);
-  --danger: oklch(0.69 0.19 25);
-  --info: oklch(0.75 0.12 240);
+  /* Semantic status: muted botanical and mineral tones. */
+  --ok: oklch(0.73 0.105 152);
+  --warn: oklch(0.78 0.105 78);
+  --danger: oklch(0.69 0.135 24);
+  --info: oklch(0.73 0.085 236);
 
-  /* Evidence tiers, used by the science cards and every badge that cites one. */
-  --tier-strong: oklch(0.74 0.15 150);
-  --tier-moderate: oklch(0.76 0.12 205);
-  --tier-weak: oklch(0.81 0.13 85);
-  --tier-traditional: oklch(0.73 0.09 305);
+  /* Evidence tiers: calibrated to the same calm chroma ceiling. */
+  --tier-strong: oklch(0.73 0.105 152);
+  --tier-moderate: oklch(0.74 0.085 215);
+  --tier-weak: oklch(0.78 0.10 78);
+  --tier-traditional: oklch(0.72 0.065 305);
 
-  /* Accent, re-pointed by [data-dosha]. Vata is the pre-dawn default. */
+  /* Accent: re-pointed by [data-dosha]. Vata is the pre-dawn default. */
   --accent: var(--vata);
-  --accent-contrast: oklch(0.15 0.02 265);
+  --accent-contrast: oklch(0.155 0.012 255);
 
-  --ring: color-mix(in oklch, var(--accent) 60%, transparent);
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.4), 0 8px 24px -12px oklch(0 0 0 / 0.5);
+  --ring: color-mix(in oklch, var(--accent) 52%, transparent);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.24), 0 8px 24px -16px oklch(0 0 0 / 0.36);
+  --shadow-popover: 0 12px 36px -12px oklch(0 0 0 / 0.52), 0 0 0 1px var(--line);
 }
 
-/*
- * Light theme. The dosha hues are darkened here rather than reused, because a hue that
- * reads as calm on near-black reads as washed out on near-white.
- */
+/* Light theme: warm archival paper with deepened mineral inks. */
 :root[data-theme="light"],
 :root[data-theme="system"] {
-  /* Overridden back to dark below when the OS asks for dark. */
   color-scheme: light;
 
-  --surface-0: oklch(0.985 0.004 265);
-  --surface-1: oklch(1 0 0);
-  --surface-2: oklch(0.965 0.006 265);
-  --surface-3: oklch(0.935 0.008 265);
-  --line: oklch(0.9 0.008 265);
-  --line-strong: oklch(0.8 0.01 265);
+  --surface-0: oklch(0.98 0.005 85);
+  --surface-1: oklch(0.996 0.002 85);
+  --surface-2: oklch(0.952 0.006 85);
+  --surface-3: oklch(0.918 0.008 85);
+  --line: oklch(0.88 0.008 85);
+  --line-strong: oklch(0.78 0.01 85);
 
-  --text-1: oklch(0.22 0.015 265);
-  --text-2: oklch(0.43 0.014 265);
-  --text-3: oklch(0.56 0.012 265);
+  --text-1: oklch(0.215 0.012 255);
+  --text-2: oklch(0.42 0.011 255);
+  --text-3: oklch(0.55 0.01 255);
 
-  --vata: oklch(0.5 0.16 272);
-  --kapha: oklch(0.47 0.12 166);
-  --pitta: oklch(0.55 0.14 66);
+  --vata: oklch(0.47 0.11 268);
+  --kapha: oklch(0.45 0.095 162);
+  --pitta: oklch(0.52 0.115 66);
 
-  --ok: oklch(0.5 0.15 150);
-  --warn: oklch(0.55 0.14 75);
-  --danger: oklch(0.52 0.19 25);
-  --info: oklch(0.5 0.14 245);
+  --ok: oklch(0.46 0.115 152);
+  --warn: oklch(0.52 0.115 74);
+  --danger: oklch(0.50 0.15 24);
+  --info: oklch(0.47 0.10 238);
 
-  --tier-strong: oklch(0.5 0.15 150);
-  --tier-moderate: oklch(0.5 0.12 215);
-  --tier-weak: oklch(0.55 0.13 75);
-  --tier-traditional: oklch(0.5 0.11 305);
+  --tier-strong: oklch(0.46 0.115 152);
+  --tier-moderate: oklch(0.47 0.10 218);
+  --tier-weak: oklch(0.52 0.11 76);
+  --tier-traditional: oklch(0.48 0.08 305);
 
-  --accent-contrast: oklch(0.99 0 0);
-  --shadow-card: 0 1px 2px oklch(0.2 0.02 265 / 0.06), 0 8px 24px -12px oklch(0.2 0.02 265 / 0.16);
+  --accent-contrast: oklch(0.985 0.004 85);
+  --shadow-card: 0 1px 2px oklch(0.22 0.01 80 / 0.04), 0 6px 18px -14px oklch(0.22 0.01 80 / 0.1);
+  --shadow-popover: 0 14px 36px -14px oklch(0.22 0.01 80 / 0.16), 0 0 0 1px var(--line);
 }
 
-/* "system" follows the OS, so it needs the dark values put back. */
+/* "system" follows the OS preference back to dark mineral graphite. */
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
     color-scheme: dark;
 
-    --surface-0: oklch(0.16 0.012 265);
-    --surface-1: oklch(0.202 0.014 265);
-    --surface-2: oklch(0.25 0.016 265);
-    --surface-3: oklch(0.3 0.018 265);
-    --line: oklch(0.33 0.018 265);
-    --line-strong: oklch(0.45 0.02 265);
+    --surface-0: oklch(0.155 0.008 255);
+    --surface-1: oklch(0.192 0.009 255);
+    --surface-2: oklch(0.232 0.01 255);
+    --surface-3: oklch(0.278 0.011 255);
+    --line: oklch(0.295 0.01 255);
+    --line-strong: oklch(0.395 0.012 255);
 
-    --text-1: oklch(0.95 0.008 265);
-    --text-2: oklch(0.78 0.012 265);
-    --text-3: oklch(0.62 0.014 265);
+    --text-1: oklch(0.935 0.006 85);
+    --text-2: oklch(0.76 0.008 255);
+    --text-3: oklch(0.59 0.009 255);
 
-    --vata: oklch(0.7 0.14 272);
-    --kapha: oklch(0.73 0.12 166);
-    --pitta: oklch(0.79 0.14 74);
+    --vata: oklch(0.70 0.095 268);
+    --kapha: oklch(0.72 0.085 162);
+    --pitta: oklch(0.77 0.105 70);
 
-    --ok: oklch(0.74 0.15 150);
-    --warn: oklch(0.81 0.14 85);
-    --danger: oklch(0.69 0.19 25);
-    --info: oklch(0.75 0.12 240);
+    --ok: oklch(0.73 0.105 152);
+    --warn: oklch(0.78 0.105 78);
+    --danger: oklch(0.69 0.135 24);
+    --info: oklch(0.73 0.085 236);
 
-    --tier-strong: oklch(0.74 0.15 150);
-    --tier-moderate: oklch(0.76 0.12 205);
-    --tier-weak: oklch(0.81 0.13 85);
-    --tier-traditional: oklch(0.73 0.09 305);
+    --tier-strong: oklch(0.73 0.105 152);
+    --tier-moderate: oklch(0.74 0.085 215);
+    --tier-weak: oklch(0.78 0.10 78);
+    --tier-traditional: oklch(0.72 0.065 305);
 
-    --accent-contrast: oklch(0.15 0.02 265);
-    --shadow-card: 0 1px 2px oklch(0 0 0 / 0.4), 0 8px 24px -12px oklch(0 0 0 / 0.5);
+    --accent-contrast: oklch(0.155 0.012 255);
+    --shadow-card: 0 1px 2px oklch(0 0 0 / 0.24), 0 8px 24px -16px oklch(0 0 0 / 0.36);
+    --shadow-popover: 0 12px 36px -12px oklch(0 0 0 / 0.52), 0 0 0 1px var(--line);
   }
 }
 
-/*
- * The dosha accent. Any element carrying data-dosha re-points --accent for its whole
- * subtree, so the shell can tint itself from the current period while a science card
- * about Pitta can tint itself independently.
- *
- * Colour is never the only signal - every band and badge in the app also carries its
- * name in text, because "the interface is greenish" is not information.
- */
+/* Dosha accent swapping: colour is always paired with a text label. */
 [data-dosha="vata"] {
   --accent: var(--vata);
 }
@@ -150,7 +140,7 @@
   --accent: var(--pitta);
 }
 
-/* Opting out keeps one steady accent all day. */
+/* Opting out keeps one steady slate-indigo accent all day. */
 [data-dosha-accent="off"] {
   --accent: var(--vata);
 }
@@ -188,13 +178,15 @@
   --color-tier-traditional: var(--tier-traditional);
 
   --radius-card: 0.875rem;
+  --radius-control: 0.5rem;
   --shadow-card: var(--shadow-card);
+  --shadow-popover: var(--shadow-popover);
 }
 
 @layer base {
   html {
-    /* Next 16 no longer forces smooth scrolling; this restores it for in-page anchors. */
     scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
   }
 
   body {
@@ -202,32 +194,35 @@
     color: var(--text-1);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  /* Visible focus everywhere, keyboard-only, in the current accent. */
+  /* Quiet hairline scrollbars matching surface tokens. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  /* Visible keyboard-only focus in the active accent. */
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid color-mix(in oklch, var(--accent) 80%, transparent);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: 5px;
   }
 
   ::selection {
-    background: color-mix(in oklch, var(--accent) 35%, transparent);
+    background: color-mix(in oklch, var(--accent) 26%, transparent);
   }
 
-  /* Tabular figures wherever a number is being compared to another number. */
+  /* Tabular numerals wherever figures are compared vertically or horizontally. */
   .nums {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum";
   }
 }
 
-/*
- * Motion. Two switches, both honoured: the OS preference and the in-app setting, since
- * a user can want animation off in this app specifically.
- */
+/* Motion preferences: OS setting and in-app switch both honored. */
 @media (prefers-reduced-motion: reduce) {
-
   *,
   *::before,
   *::after {
@@ -251,4 +246,71 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+}
+
+@utility field {
+  min-height: 2.25rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  padding: 0.45rem 0.725rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--text-1);
+  transition: border-color 150ms ease, background-color 150ms ease;
+  &::placeholder {
+    color: var(--text-3);
+  }
+  &:hover:not(:disabled) {
+    border-color: var(--line-strong);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 0;
+    border-color: var(--accent);
+  }
+  &:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+  }
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  padding: 0.4rem 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  color: var(--text-1);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
+  &:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background: var(--surface-3);
+  }
+  &:active:not(:disabled) {
+    opacity: 0.88;
+  }
+  &:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+}
+
+@utility btn-accent {
+  border-color: color-mix(in oklch, var(--accent) 45%, transparent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: color-mix(in oklch, var(--accent) 88%, var(--text-1) 12%);
+  }
 }

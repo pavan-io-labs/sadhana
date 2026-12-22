@@ -28,7 +28,7 @@ export type Track = {
 export const TRACKS: readonly Track[] = [
   {
     id: "gentle",
-    label: "Gentle  --  Track A",
+    label: "Gentle · Track A",
     tagline: "Consistency first. Enough load to change something, little enough to keep every day.",
     forWhom:
       "Starting out, coming back from a break, sleeping under seven hours, or already spending most of your energy on work.",
@@ -41,21 +41,21 @@ export const TRACKS: readonly Track[] = [
     dailyMinutes: "30–45 min",
     cautions: [
       "Surya Namaskar is done on an empty stomach; if you have eaten, wait two hours.",
-      "Strength work is the one thing here that should not be done fasted  --  see the fuel note on the session.",
+      "Strength work is the one thing here that should not be done fasted; see the fuel note on the session.",
     ],
   },
   {
     id: "hardcore",
-    label: "Hardcore  --  Track B",
+    label: "Hardcore · Track B",
     tagline: "A real training block, with the recovery cost that implies and a deload every fourth week.",
     forWhom:
       "Already training consistently, sleeping seven and a half hours or more, and able to protect an early bedtime.",
     weekShape: [
       "Every morning · mobility, then 12 rounds of Surya Namaskar as a warm-up rather than the session",
       "Four days · upper/lower split, main lift progressed by 2.5 kg once every set hit its reps",
-      "Two days · conditioning  --  intervals or a loaded carry, kept away from the strength days' muscles",
+      "Two days · conditioning: intervals or a loaded carry, kept away from the strength days' muscles",
       "One day · complete rest. Not optional; it is where the adaptation happens",
-      "Every fourth week · deload  --  same sessions, roughly 60% of the volume",
+      "Every fourth week · deload: same sessions, roughly 60% of the volume",
     ],
     dailyMinutes: "60–90 min",
     cautions: [

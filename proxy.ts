@@ -1,41 +1,80 @@
 /**
- * Next.js proxy  --  auth gate for non-localhost deployments.
+ * Next.js proxy: auth gate for non-localhost deployments.
  *
- * On localhost, everything is open. When deployed, a passcode cookie must be set
- * via /api/auth or the request is rejected. This FAILS CLOSED: if the app detects
- * a non-localhost host without SADHANA_PASSCODE set, it refuses to serve rather
- * than silently exposing health data.
+ * Uses HMAC-signed HttpOnly session cookies via lib/auth.ts, fails closed when
+ * SADHANA_PASSCODE is unset on remote hosts, redirects browser navigations to /login,
+ * and returns 401 JSON for unauthenticated API calls.
  */
 
 import { NextResponse, type NextRequest } from "next/server";
+import { AUTH_COOKIE, verifySessionToken } from "@/lib/auth";
 
-const PUBLIC_PATHS = ["/_next", "/favicon.ico", "/icons", "/manifest.webmanifest", "/api/auth"];
+const PUBLIC_PATHS = [
+  "/_next",
+  "/favicon.ico",
+  "/icons",
+  "/manifest.webmanifest",
+  "/sw.js",
+  "/api/auth",
+  "/login",
+];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 }
 
-function isLocalhost(host: string): boolean {
-  const hostname = host.split(":")[0];
-  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+function stripPort(hostHeader: string): string {
+  const first = hostHeader.split(",")[0]?.trim().toLowerCase() ?? "";
+  if (first.startsWith("[")) {
+    const end = first.indexOf("]");
+    return end >= 0 ? first.slice(0, end + 1) : first;
+  }
+  const colon = first.lastIndexOf(":");
+  if (colon > 0 && first.indexOf(":") === colon) return first.slice(0, colon);
+  return first;
 }
 
-export function proxy(request: NextRequest) {
-  const host = request.headers.get("host") ?? "";
+function isLocalHostname(raw: string): boolean {
+  const hostname = stripPort(raw);
+  if (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname === "[::1]") {
+    return true;
+  }
+  const extra = process.env.SADHANA_TRUSTED_LOCAL_HOSTS?.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean) ?? [];
+  return extra.includes(hostname);
+}
 
-  // Localhost  --  no auth required.
-  if (isLocalhost(host)) {
+function isLocalhostRequest(request: NextRequest): boolean {
+  if (!isLocalHostname(request.nextUrl.hostname)) return false;
+
+  // Next.js 16 populates x-forwarded-host from Host internally on every request,
+  // so verify its hostname is also loopback rather than rejecting its mere presence.
+  const fwdHost = request.headers.get("x-forwarded-host");
+  if (fwdHost && !isLocalHostname(fwdHost)) return false;
+
+  // Reject if a reverse proxy reports a non-loopback client address.
+  const fwdFor = request.headers.get("x-forwarded-for");
+  if (fwdFor) {
+    const clientIp = fwdFor.split(",")[0]?.trim().toLowerCase() ?? "";
+    if (clientIp && !isLocalHostname(clientIp) && clientIp !== "::ffff:127.0.0.1") {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export async function proxy(request: NextRequest) {
+  if (isLocalhostRequest(request)) {
     return NextResponse.next();
   }
 
-  // Non-localhost  --  auth required.
   if (isPublicPath(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 
   const passcode = process.env.SADHANA_PASSCODE;
 
-  // FAIL CLOSED: if no passcode is configured on a non-localhost host, refuse to serve.
+  // Fail closed: refuse remote serving when passcode isn't configured.
   if (!passcode) {
     return new NextResponse(
       JSON.stringify({
@@ -45,27 +84,23 @@ export function proxy(request: NextRequest) {
     );
   }
 
-  // Check the signed cookie.
-  const cookie = request.cookies.get("sadhana-auth");
-  if (cookie?.value === passcode) {
+  const cookie = request.cookies.get(AUTH_COOKIE)?.value;
+  if (await verifySessionToken(cookie, passcode)) {
     return NextResponse.next();
   }
 
-  // Not authenticated  --  redirect to a simple auth page or return 401.
-  return new NextResponse(
-    JSON.stringify({ error: "Authentication required" }),
-    { status: 401, headers: { "Content-Type": "application/json" } },
-  );
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    return new NextResponse(JSON.stringify({ ok: false, error: "Authentication required" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  const loginUrl = new URL("/login", request.url);
+  loginUrl.searchParams.set("next", request.nextUrl.pathname);
+  return NextResponse.redirect(loginUrl);
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except:
-     * - _next/static (static files)
-     * - _next/image (image optimization)
-     * - favicon.ico
-     */
-    "/((?!_next/static|_next/image|favicon.ico).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

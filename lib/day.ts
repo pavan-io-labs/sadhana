@@ -189,7 +189,7 @@ function landmarksOf(sun: SunSummary, muhurta: MuhurtaSummary, personal: Persona
     "Brahma Muhurta",
     muhurta.brahma?.start,
     "muhurta",
-    "The 14th muhurta of the night  --  the traditional window for waking, study and meditation.",
+    "The 14th muhurta of the night: the traditional window for waking, study and meditation.",
   );
   push("wake", "Wake", personal.wake, "personal", "Sunrise offset by your wake setting.");
   push("sunrise", "Sunrise", sun.sunrise, "sun", "Everything on this dial is anchored here.");
@@ -198,7 +198,7 @@ function landmarksOf(sun: SunSummary, muhurta: MuhurtaSummary, personal: Persona
     "Abhijit Muhurta",
     muhurta.abhijit.start,
     "muhurta",
-    "The auspicious midday window, centred on solar noon  --  and the cognitive peak.",
+    "The auspicious midday window, centred on solar noon, and the cognitive peak.",
   );
   push("solar-noon", "Solar noon", sun.solarNoon, "sun", "The sun at its highest, not 12:00.");
   push("sunset", "Sunset", sun.sunset, "sun", "Start of Sayam Sandhya, the evening junction.");

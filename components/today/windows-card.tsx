@@ -27,7 +27,7 @@ function rowsOf(plan: DayPlan): Row[] {
     "brahma",
     "Brahma Muhurta",
     plan.muhurta.brahma,
-    "The 14th muhurta of the night. The classical window for waking, meditation and study  --  held to be when the mind is least agitated.",
+    "The 14th muhurta of the night. The classical window for waking, meditation and study, held to be when the mind is least agitated.",
   );
   add(
     "pratah",
@@ -45,7 +45,7 @@ function rowsOf(plan: DayPlan): Row[] {
     "sayam",
     "Sayam Sandhya",
     plan.muhurta.sayamSandhya,
-    "The dusk junction, from sunset. For stillness and light food  --  not exertion, and not the main meal of the day.",
+    "The dusk junction, from sunset. For stillness and light food, not exertion, and not the main meal of the day.",
   );
 
   return out;

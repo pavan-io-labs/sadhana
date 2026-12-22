@@ -70,7 +70,7 @@ function describeNight(preset: PresetOption): string {
     offset === 0
       ? "Wakes at sunrise"
       : `Wakes ${formatDuration(Math.abs(offset))} ${offset < 0 ? "before" : "after"} sunrise`;
-  return `${wake} on ${formatDuration(preset.sleepTargetMinutes)} of sleep  --  installing moves your night to match.`;
+  return `${wake} on ${formatDuration(preset.sleepTargetMinutes)} of sleep; installing moves your night to match.`;
 }
 
 type Status = { kind: "idle" } | { kind: "busy" } | { kind: "failed"; message: string };

@@ -14,7 +14,7 @@ import type { DayPlan } from "@/lib/day";
 import { formatClock, formatDuration } from "@/lib/time";
 
 export function DayPreview({ plan, clock24h = false }: { plan: DayPlan; clock24h?: boolean }) {
-  const clock = (m: number | null) => (m === null ? " -- " : formatClock(m, { hour24: clock24h }));
+  const clock = (m: number | null) => (m === null ? "n/a" : formatClock(m, { hour24: clock24h }));
   const { sun, personal, muhurta } = plan;
 
   return (
@@ -29,9 +29,13 @@ export function DayPreview({ plan, clock24h = false }: { plan: DayPlan; clock24h
           <Stat
             label="Brahma Muhurta"
             value={
-              muhurta.brahma
-                ? `${clock(muhurta.brahma.start)}–${clock(muhurta.brahma.end)}`
-                : " -- "
+              muhurta.brahma ? (
+                <span className="whitespace-nowrap text-[0.82rem] font-semibold sm:text-[0.875rem]">
+                  {clock(muhurta.brahma.start)}–{clock(muhurta.brahma.end)}
+                </span>
+              ) : (
+                "n/a"
+              )
             }
             hint="The classical waking window"
             tone="accent"
