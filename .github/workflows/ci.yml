@@ -25,10 +25,13 @@ jobs:
         run: npm ci
 
       - name: TypeScript typecheck
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Lint
         run: npm run lint
+
+      - name: MCP server syntax check
+        run: node --check mcp/sadhana-mcp.mjs
 
       - name: Unit tests
         run: npm run test
