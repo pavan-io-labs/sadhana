@@ -38,8 +38,8 @@ export function RingLegend({ clock24h }: { clock24h: boolean }) {
         ))}
       </dl>
       <p className="mt-2 text-xs leading-relaxed text-text-3">
-        Outer band: the dosha period. Inside it, the traditional windows, then your sleep span,
-        then the hours of daylight. The hand is now.
+        Outer band: the dosha period. Inside it: traditional windows, sleep span, daylight, and
+        active caffeine decay (when logged). The hand is now.
       </p>
     </div>
   );
