@@ -8,6 +8,7 @@ All environment variables are documented in `.env.example`. Copy it to `.env.loc
 | --- | --- | --- | --- |
 | `SADHANA_PASSCODE` | Non-localhost only | none | Auth passcode for remote access. Without it, non-localhost requests fail closed with HTTP `503`. |
 | `SADHANA_TRUSTED_LOCAL_HOSTS` | Optional | none | Comma-separated extra local hostnames allowed without a passcode. |
+| `SADHANA_DEMO_MODE` | Optional | `false` | Set `true` only for ephemeral public portfolio demos to bypass remote auth gate. |
 | `SADHANA_DB_URL` | Optional | `file:.data/sadhana.db` | libSQL connection URL. For Turso: `libsql://your-db.turso.io`. |
 | `SADHANA_DB_AUTH_TOKEN` | For remote Turso | none | Auth token for remote libSQL/Turso databases. |
 | `SADHANA_CRON_SECRET` | For scheduled push | none | Authorizes `POST /api/cron/notify` via `x-cron-secret` or `Authorization: Bearer`. |

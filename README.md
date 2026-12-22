@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/pavan-io-labs/sadhana/actions/workflows/ci.yml"><img src="https://github.com/pavan-io-labs/sadhana/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://sadhana-9976403899.asia-southeast1.run.app"><img src="https://img.shields.io/badge/Live_Demo-Cloud_Run-6c9a8b.svg" alt="Live Demo" /></a>
   <a href="https://github.com/pavan-io-labs/sadhana/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/Release-v0.2.0-7c86a8.svg" alt="Release: v0.2.0" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-6c9a8b.svg" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/TypeScript-strict-5f7f9e.svg" alt="TypeScript: strict" />
@@ -123,16 +124,18 @@ Every recommendation carries an honest evidence tier:
 
 ---
 
-## Deployment Architecture & Cost
+## Live Demo & Deployment Architecture
 
-Because Sadhana uses Next.js App Router server routes and SQLite/libSQL storage, static-only hosts like GitHub Pages cannot run its API routes or database. Recommended zero-cost HTTPS deployment:
+**Live Demo:** https://sadhana-9976403899.asia-southeast1.run.app (hosted on Google Cloud Run Starter Tier, `$0/month`, HTTPS). Note: the public demo runs with `SADHANA_DEMO_MODE=true` and ephemeral `/tmp/sadhana.db` storage, so data resets when the container restarts.
 
-- **App:** Vercel Hobby (`$0/month`, HTTPS, GitHub CI/CD previews)
+For your own persistent instance (`$0/month`):
+
+- **App:** Vercel Hobby or Google Cloud Run (HTTPS, CI/CD)
 - **Database:** Turso Starter (`$0/month`, libSQL over HTTPS via `SADHANA_DB_URL` and `SADHANA_DB_AUTH_TOKEN`)
 - **Auth:** Set `SADHANA_PASSCODE` (non-loopback hosts fail closed with HTTP `503` when unset)
 - **Optional Cron Push:** Schedule `POST /api/cron/notify` with `x-cron-secret: $SADHANA_CRON_SECRET`
 
-See [docs/operations/deployment.md](docs/operations/deployment.md) and [docs/operations/environment.md](docs/operations/environment.md).
+Because Sadhana uses Next.js App Router server routes and SQLite/libSQL storage, static-only hosts like GitHub Pages cannot run its API routes or database. See [docs/operations/deployment.md](docs/operations/deployment.md) and [docs/operations/environment.md](docs/operations/environment.md).
 
 ---
 
