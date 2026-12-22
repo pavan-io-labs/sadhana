@@ -6,6 +6,7 @@
 
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -33,6 +34,7 @@ export function SuryaNamaskarCounter({
   date: string;
   target?: number;
 }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [rounds, setRounds] = useState(0);
   const [currentPose, setCurrentPose] = useState(0);
@@ -68,6 +70,7 @@ export function SuryaNamaskarCounter({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["practice"] });
       setLogged(true);
+      router.refresh();
     },
   });
 
@@ -160,7 +163,7 @@ export function SuryaNamaskarCounter({
         <div className="flex gap-2">
           {logged ? (
             <div className="text-center">
-              <Badge tone="ok">✓ {rounds} rounds logged</Badge>
+              <Badge tone="ok">{rounds} rounds logged</Badge>
               <button onClick={handleReset} className="btn mt-2 text-xs block mx-auto">
                 Reset
               </button>

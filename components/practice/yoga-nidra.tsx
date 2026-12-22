@@ -11,6 +11,7 @@
 
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -37,7 +38,7 @@ const STAGES: Stage[] = [
   {
     id: "sankalpa",
     label: "Sankalpa (Resolve)",
-    cue: "State your intention silently  --  a short, positive, present-tense sentence. Feel it as already true.",
+    cue: "State your intention silently: a short, positive, present-tense sentence. Feel it as already true.",
     fraction: 0.05,
     color: "var(--accent)",
   },
@@ -88,9 +89,9 @@ const STAGES: Stage[] = [
 type Preset = { label: string; totalMinutes: number; description: string };
 
 const PRESETS: Preset[] = [
-  { label: "Short NSDR", totalMinutes: 10, description: "Quick reset  --  ideal for afternoon dips" },
+  { label: "Short NSDR", totalMinutes: 10, description: "Quick reset for afternoon dips" },
   { label: "Standard", totalMinutes: 20, description: "Traditional Yoga Nidra length" },
-  { label: "Extended", totalMinutes: 30, description: "Deep rest  --  equivalent to 2–3 hours of sleep" },
+  { label: "Extended", totalMinutes: 30, description: "Deep rest, equivalent to 2 to 3 hours of sleep" },
 ];
 
 function formatMMSS(seconds: number): string {
@@ -100,12 +101,14 @@ function formatMMSS(seconds: number): string {
 }
 
 export function YogaNidraTimer({ date }: { date: string }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [preset, setPreset] = useState(1); // default: Standard (20 min)
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0); // seconds elapsed
   const [completed, setCompleted] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const loggedRef = useRef(false);
 
   const totalSeconds = PRESETS[preset].totalMinutes * 60;
   const remaining = Math.max(0, totalSeconds - elapsed);
@@ -173,12 +176,16 @@ export function YogaNidraTimer({ date }: { date: string }) {
       if (!resp.ok) throw new Error("Failed to log");
       return resp.json();
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["practice"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["practice"] });
+      router.refresh();
+    },
   });
 
-  // Auto-log on completion
+  // Auto-log once on completion
   useEffect(() => {
-    if (completed && !logPractice.isPending && !logPractice.isSuccess) {
+    if (completed && !loggedRef.current) {
+      loggedRef.current = true;
       logPractice.mutate();
     }
   }, [completed, logPractice]);
@@ -187,6 +194,7 @@ export function YogaNidraTimer({ date }: { date: string }) {
     if (completed) {
       setElapsed(0);
       setCompleted(false);
+      loggedRef.current = false;
     }
     setRunning(true);
   };
@@ -195,6 +203,7 @@ export function YogaNidraTimer({ date }: { date: string }) {
     stop();
     setElapsed(0);
     setCompleted(false);
+    loggedRef.current = false;
   };
 
   // SVG ring
@@ -325,7 +334,7 @@ export function YogaNidraTimer({ date }: { date: string }) {
         <div className="flex gap-2">
           {completed ? (
             <div className="text-center space-y-2">
-              <Badge tone="ok">✓ Session logged</Badge>
+              <Badge tone="ok">Session logged</Badge>
               <p className="text-xs text-text-3">
                 {PRESETS[preset].totalMinutes} minutes of deep rest
               </p>

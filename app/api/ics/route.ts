@@ -1,8 +1,5 @@
 /**
- * GET /api/ics?date=2026-09-17  --  download today's schedule as .ics.
- *
- * Computes the day's landmarks from the schedule engine and generates a VCALENDAR
- * file that can be imported into any calendar app for OS-level alarms.
+ * GET /api/ics?date=YYYY-MM-DD&days=14 — download resolved solar-adjusted routine blocks as .ics.
  */
 
 import type { NextRequest } from "next/server";
@@ -10,10 +7,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { fail, invalid } from "@/lib/api";
-import { generateIcs } from "@/lib/ics";
-import { renderSettings, dayInputFromSettings } from "@/lib/settings";
-import { buildDayPlan } from "@/lib/day";
-import { calendarDateInZone, toISODate, parseISODate } from "@/lib/time";
+import { ensureRoutine } from "@/lib/blocks";
+import { buildDayPlans } from "@/lib/day";
+import { generateMultiDayIcs } from "@/lib/ics";
+import { resolveDay } from "@/lib/schedule";
+import { dayInputFromSettings, renderSettings } from "@/lib/settings";
+import { calendarDateInZone, parseISODate, toISODate } from "@/lib/time";
 import { parseSearchParams } from "@/lib/validators";
 
 export const runtime = "nodejs";
@@ -24,6 +23,7 @@ const icsQuerySchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
+  days: z.coerce.number().int().min(1).max(30).default(1),
 });
 
 export async function GET(request: NextRequest) {
@@ -31,26 +31,31 @@ export async function GET(request: NextRequest) {
   if (!parsed.success) return invalid(parsed.error);
 
   try {
-    const settings = await renderSettings();
-    const dateStr = parsed.data.date;
-    const date = dateStr
-      ? parseISODate(dateStr)
+    const [settings, routine] = await Promise.all([renderSettings(), ensureRoutine()]);
+    const startDate = parsed.data.date
+      ? parseISODate(parsed.data.date)
       : calendarDateInZone(new Date(), settings.timeZone);
 
-    const input = dayInputFromSettings(settings);
-    const plan = buildDayPlan(date, input);
+    const plans = buildDayPlans(startDate, parsed.data.days, dayInputFromSettings(settings));
+    const dayBlocks = plans.map((plan) => {
+      const resolved = resolveDay(plan, routine.blocks);
+      return {
+        date: parseISODate(plan.date),
+        blocks: resolved.entries.map((entry) => ({
+          title: entry.block.title,
+          startMinute: entry.start,
+          durationMinutes: entry.block.durationMinutes,
+          description: entry.block.detail || undefined,
+          leadMinutes: entry.block.notify ? entry.block.notifyLeadMinutes : 5,
+        })),
+      };
+    });
 
-    // Convert plan landmarks (which have minute/label) to ICS blocks
-    const icsBlocks = plan.landmarks
-      .filter((lm) => lm.label !== "")
-      .map((lm, i, arr) => ({
-        title: lm.label,
-        startMinute: lm.minute,
-        durationMinutes: i < arr.length - 1 ? Math.max(5, arr[i + 1].minute - lm.minute) : 30,
-      }));
-
-    const icsContent = generateIcs(date, icsBlocks, settings.timeZone);
-    const filename = `sadhana-${toISODate(date)}.ics`;
+    const icsContent = generateMultiDayIcs(dayBlocks, settings.timeZone);
+    const filename =
+      parsed.data.days > 1
+        ? `sadhana-${toISODate(startDate)}-${parsed.data.days}d.ics`
+        : `sadhana-${toISODate(startDate)}.ics`;
 
     return new NextResponse(icsContent, {
       status: 200,

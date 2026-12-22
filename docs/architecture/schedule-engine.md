@@ -49,7 +49,7 @@ resolveDay(date, settings, blocks)
 
 **DST transitions**: The engine works in the user's IANA timezone. On DST change days, sunrise shifts and all anchored blocks shift with it automatically.
 
-**Weekday variation**: Each block has a `weekdayMask` bitmask (bit 0 = Monday). Training blocks use this to implement different sessions on different days (e.g., upper body Monday/Thursday, lower body Tuesday/Friday).
+**Weekday variation**: Each block has a `weekdayMask` bitmask (bit 0 = Sunday through bit 6 = Saturday; 127 is every day). Training blocks use this to implement different sessions on different days (e.g., upper body Monday/Thursday, lower body Tuesday/Friday).
 
 ## The DayPlan Object
 

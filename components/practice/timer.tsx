@@ -7,6 +7,7 @@
 
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
@@ -26,12 +27,14 @@ export function PracticeTimer({
   defaultSeconds,
   label,
 }: PracticeTimerProps) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [totalSeconds, setTotalSeconds] = useState(defaultSeconds);
   const [remaining, setRemaining] = useState(defaultSeconds);
   const [running, setRunning] = useState(false);
   const [completed, setCompleted] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const loggedRef = useRef(false);
 
   const progress = totalSeconds > 0 ? ((totalSeconds - remaining) / totalSeconds) * 100 : 0;
   const minutes = Math.floor(remaining / 60);
@@ -52,7 +55,10 @@ export function PracticeTimer({
       if (!resp.ok) throw new Error("Failed to log practice");
       return resp.json();
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["practice"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["practice"] });
+      router.refresh();
+    },
   });
 
   const stop = useCallback(() => {
@@ -81,9 +87,10 @@ export function PracticeTimer({
     };
   }, [running, remaining, stop]);
 
-  // Auto-log on completion
+  // Auto-log once on completion (no infinite retry loop on network errors).
   useEffect(() => {
-    if (completed && !logPractice.isPending && !logPractice.isSuccess) {
+    if (completed && !loggedRef.current) {
+      loggedRef.current = true;
       logPractice.mutate(totalSeconds);
     }
   }, [completed, totalSeconds, logPractice]);
@@ -92,6 +99,7 @@ export function PracticeTimer({
     if (remaining === 0) {
       setRemaining(totalSeconds);
       setCompleted(false);
+      loggedRef.current = false;
     }
     setRunning(true);
   };
@@ -100,6 +108,7 @@ export function PracticeTimer({
     stop();
     setRemaining(totalSeconds);
     setCompleted(false);
+    loggedRef.current = false;
   };
 
   // SVG ring
@@ -166,7 +175,7 @@ export function PracticeTimer({
         <div className="flex gap-2">
           {completed ? (
             <div className="text-center">
-              <p className="text-sm text-ok font-medium">✓ Logged</p>
+              <p className="text-sm text-ok font-medium">Logged</p>
               <button onClick={handleReset} className="btn mt-2 text-xs">
                 Reset
               </button>

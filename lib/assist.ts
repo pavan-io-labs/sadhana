@@ -1,37 +1,19 @@
 /**
- * The assistant's server side: everything the rules engine needs, gathered once.
- *
- * `lib/rules.ts` is pure and knows nothing about the database  --  which is what makes it
- * testable, but also means somebody has to do the gathering. This module is that seam. It
- * reads the settings row and the active routine, builds the plan, resolves the day, runs the
- * engine, and returns the lot as one object.
- *
- * Every surface that judges a day goes through here  --  Today now, the briefing in Phase 5  --  so
- * the two voices are guaranteed to be reading the same day rather than each assembling their
- * own and disagreeing at the edges.
- *
- * The three gated rules stay quiet for the moment because the tables they read do not exist
- * yet: `logs` arrives with the day log and `caffeine` with Nourish. Adding them is a change to
- * `contextFor` below and to nothing else  --  `lib/rules.ts` already handles their absence, and
- * `tests/rules.test.ts` already covers both states.
+ * The assistant's server side: delegates to `lib/snapshot.ts` so Today, Briefing, and
+ * every rule evaluator share one consistent view of the day (including recent day logs,
+ * today's caffeine intake, and user-muted rules).
  *
  * Server-only: it touches the database.
  */
 
-import { type CompletionMap, completionsOn, ensureRoutine } from "./blocks";
-import { buildDayPlan, type DayPlan } from "./day";
-import { type Advisory, evaluateRules, type RuleContext } from "./rules";
-import { resolveDay, type ResolvedDay } from "./schedule";
-import { dayInputFromSettings, renderSettings } from "./settings";
-import { type CalendarDate, toISODate, todayInZone } from "./time";
+import type { CompletionMap } from "./blocks";
+import type { DayPlan } from "./day";
+import type { Advisory, RuleContext } from "./rules";
+import type { ResolvedDay } from "./schedule";
+import { loadDaySnapshot, loadDaySnapshotOn, ruleContextOf, type RoutineLabel } from "./snapshot";
+import type { CalendarDate } from "./time";
 
-/** Which routine answered, without the blocks  --  the header needs the name, not the timetable. */
-export type RoutineLabel = {
-  id: number;
-  slug: string;
-  name: string;
-  isPreset: boolean;
-};
+export type { RoutineLabel };
 
 /** One day, assembled: the astronomy, the timetable, what was marked, and what the engine says. */
 export type DayView = {
@@ -50,63 +32,43 @@ export type DayView = {
 /**
  * The rule context for a resolved day.
  *
- * Split out from `loadDay` so a caller that has already resolved a day  --  the timeline editor
- * previewing an edit, say  --  can ask the engine about it without a second round of queries.
+ * Split out from `loadDay` so callers previewing a day edit can ask the engine about it
+ * without a second round of queries.
  */
 export function contextFor(
   plan: DayPlan,
   day: ResolvedDay,
   track: RuleContext["track"],
 ): RuleContext {
-  return { plan, day, track };
+  return ruleContextOf({ plan, day, track });
 }
 
-/**
- * Everything Today needs, in one call.
- *
- * `ensureRoutine` rather than `activeRoutine`: a database that has never had a routine
- * installed gets the default one here, so the first page load draws a timetable instead of an
- * empty frame. Both it and `renderSettings` are request-memoised, so calling this from a page
- * that also reads settings costs one query each.
- */
+/** Everything Today needs, in one call, with all live rules wired. */
 export async function loadDay(now: Date = new Date()): Promise<DayView> {
-  const settings = await renderSettings();
-  const date = todayInZone(settings.timeZone, now);
-
-  return viewOf(date, settings);
-}
-
-/** The same assembly for a named date, which the week strip and the briefing both want. */
-export async function loadDayOn(date: CalendarDate): Promise<DayView> {
-  return viewOf(date, await renderSettings());
-}
-
-async function viewOf(
-  date: CalendarDate,
-  settings: Awaited<ReturnType<typeof renderSettings>>,
-): Promise<DayView> {
-  const iso = toISODate(date);
-  const plan = buildDayPlan(date, dayInputFromSettings(settings));
-  const routine = await ensureRoutine();
-  const day = resolveDay(plan, routine.blocks);
-
-  const advisories = evaluateRules(
-    contextFor(plan, day, { id: settings.activeTrack, startedOn: settings.trackStartedOn }),
-  );
-
+  const snapshot = await loadDaySnapshot(now);
   return {
-    date: iso,
-    plan,
-    day,
-    routine: {
-      id: routine.routine.id,
-      slug: routine.routine.slug,
-      name: routine.routine.name,
-      isPreset: routine.routine.isPreset,
-    },
-    completions: await completionsOn(iso),
-    advisories,
-    timeZone: settings.timeZone,
-    clock24h: settings.clock24h,
+    date: snapshot.date,
+    plan: snapshot.plan,
+    day: snapshot.day,
+    routine: snapshot.routine,
+    completions: snapshot.completions,
+    advisories: snapshot.advisories,
+    timeZone: snapshot.timeZone,
+    clock24h: snapshot.clock24h,
+  };
+}
+
+/** The same assembly for a named date. */
+export async function loadDayOn(date: CalendarDate): Promise<DayView> {
+  const snapshot = await loadDaySnapshotOn(date);
+  return {
+    date: snapshot.date,
+    plan: snapshot.plan,
+    day: snapshot.day,
+    routine: snapshot.routine,
+    completions: snapshot.completions,
+    advisories: snapshot.advisories,
+    timeZone: snapshot.timeZone,
+    clock24h: snapshot.clock24h,
   };
 }

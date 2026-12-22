@@ -31,9 +31,15 @@ export function scorePvt(trials: PvtTrial[], falseStarts = 0): PvtMetrics {
   const lapses = trials.filter((t) => t.lapse || t.rt > 500).length;
 
   const mean = rts.length === 0 ? 0 : rts.reduce((s, r) => s + r, 0) / rts.length;
-  const median = rts.length === 0 ? 0 : rts[Math.floor(rts.length / 2)];
-  const slowIdx = Math.max(1, Math.floor(rts.length * 0.9));
-  const slowest = rts.slice(slowIdx);
+  const mid = Math.floor(rts.length / 2);
+  const median =
+    rts.length === 0
+      ? 0
+      : rts.length % 2 === 1
+        ? rts[mid]
+        : Math.round((rts[mid - 1] + rts[mid]) / 2);
+  const slowCount = rts.length === 0 ? 0 : Math.max(1, Math.ceil(rts.length * 0.1));
+  const slowest = slowCount === 0 ? [] : rts.slice(rts.length - slowCount);
   const slowest10 =
     slowest.length === 0 ? 0 : slowest.reduce((s, r) => s + r, 0) / slowest.length;
 
@@ -132,14 +138,14 @@ export function scoreNback(
   correctRejections: number,
   levelReached: number,
 ): NbackMetrics {
-  const total = hits + misses + falseAlarms + correctRejections;
-  const hitRate = hits + misses > 0 ? hits / (hits + misses) : 0;
-  const faRate =
-    falseAlarms + correctRejections > 0
-      ? falseAlarms / (falseAlarms + correctRejections)
-      : 0;
+  const signalTotal = hits + misses;
+  const noiseTotal = falseAlarms + correctRejections;
+  const total = signalTotal + noiseTotal;
+  // Hautus (1995) log-linear correction avoids infinite z-scores at 0% / 100% without harsh clamping.
+  const hitRate = signalTotal > 0 ? (hits + 0.5) / (signalTotal + 1) : 0.5;
+  const faRate = noiseTotal > 0 ? (falseAlarms + 0.5) / (noiseTotal + 1) : 0.5;
 
-  const dPrime = Math.round((zScore(hitRate) - zScore(faRate)) * 100) / 100;
+  const dPrime = total > 0 ? Math.round((zScore(hitRate) - zScore(faRate)) * 100) / 100 : 0;
 
   return {
     dPrime: Number.isFinite(dPrime) ? dPrime : 0,

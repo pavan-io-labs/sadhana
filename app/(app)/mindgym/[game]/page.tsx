@@ -7,15 +7,24 @@
 
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { CorsiGame } from "@/components/mindgym/corsi-game";
+import { DigitSpanGame } from "@/components/mindgym/digit-span-game";
+import { GoNoGoGame } from "@/components/mindgym/gonogo-game";
+import { InsightGame } from "@/components/mindgym/insight-game";
+import { NbackGame } from "@/components/mindgym/nback-game";
+import { PvtGame } from "@/components/mindgym/pvt-game";
+import { StroopGame } from "@/components/mindgym/stroop-game";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { gameTrend, listGames, type GameId } from "@/lib/games";
+import { renderSettings } from "@/lib/settings";
+import { calendarDateInZone, minuteOfDayInZone, toISODate } from "@/lib/time";
 
 const GAME_META: Record<
   string,
   {
     name: string;
-    icon: string;
+    code: string;
     description: string;
     instructions: string[];
     primaryLabel: string;
@@ -24,13 +33,13 @@ const GAME_META: Record<
 > = {
   pvt: {
     name: "Psychomotor Vigilance Task",
-    icon: "⚡",
+    code: "01",
     description:
       "A 3-minute reaction-time test. When the counter appears, tap as fast as you can. Measures sustained attention and sleep debt.",
     instructions: [
-      "Wait for the red counter to appear  --  it will start at a random interval (2–10 seconds).",
+      "Wait for the red counter to appear; it starts at a random interval (2 to 10 seconds).",
       "Tap or press Space the instant you see the number start counting.",
-      "Reactions over 500ms count as lapses. False starts (before the counter) are recorded separately.",
+      "Reactions over 500 ms count as lapses. False starts (before the counter) are recorded separately.",
       "Run at the same time each day (ideally right after waking) for meaningful trends.",
     ],
     primaryLabel: "Median RT",
@@ -38,7 +47,7 @@ const GAME_META: Record<
   },
   stroop: {
     name: "Stroop Task",
-    icon: "🎨",
+    code: "02",
     description:
       "Name the colour of the ink, not the word. The interference between reading and colour naming measures inhibitory control.",
     instructions: [
@@ -52,26 +61,26 @@ const GAME_META: Record<
   },
   nback: {
     name: "Dual N-Back",
-    icon: "🧠",
+    code: "03",
     description:
-      "Track both position and sound N steps back simultaneously. Adaptive: the level increases when you are accurate, decreases when you struggle.",
+      "Track both position and sound N steps back simultaneously. Adjust the N level to match your working memory capacity.",
     instructions: [
-      "A square appears in one of 9 positions while a letter is spoken.",
-      "Press A if the position matches N steps back. Press L if the sound matches N steps back.",
-      "The N level adapts to your performance. Higher d-prime = better signal detection.",
+      "A square appears in one of 9 positions while a letter is spoken or shown.",
+      "Press A if the position matches N steps back. Press L if the letter matches N steps back.",
+      "Higher d-prime indicates stronger signal detection.",
       "Note: near-transfer is real; far-transfer to general intelligence is contested.",
     ],
-    primaryLabel: "d′",
+    primaryLabel: "d'",
     unit: "",
   },
   gonogo: {
     name: "Go / No-Go",
-    icon: "🚦",
+    code: "04",
     description:
-      "Respond to go stimuli, withhold on no-go stimuli. Measures response inhibition  --  the ability to stop a prepotent response.",
+      "Respond to go stimuli, withhold on no-go stimuli. Measures response inhibition and the ability to stop a prepotent response.",
     instructions: [
       "Green = Go (press Space). Red = No-Go (do nothing).",
-      "Most trials are Go, making the No-Go harder  --  you must override the habit.",
+      "Most trials are Go, making the No-Go harder because you must override the habit.",
       "Commission errors (responding to No-Go) are the key metric.",
       "Try to be both fast and accurate.",
     ],
@@ -80,9 +89,9 @@ const GAME_META: Record<
   },
   "digit-span": {
     name: "Digit Span",
-    icon: "🔢",
+    code: "05",
     description:
-      "Remember and repeat sequences of digits  --  forward (as heard) and backward (reversed). Measures verbal working memory capacity.",
+      "Remember and repeat sequences of digits forward (as shown) and backward (reversed). Measures verbal working memory capacity.",
     instructions: [
       "A sequence of digits is shown one at a time.",
       "Forward: type them back in the same order.",
@@ -94,28 +103,28 @@ const GAME_META: Record<
   },
   corsi: {
     name: "Corsi Block-Tapping",
-    icon: "🟦",
+    code: "06",
     description:
       "Remember the order in which blocks light up, then tap them back. The visuospatial equivalent of digit span.",
     instructions: [
       "Nine blocks are arranged irregularly. Some will flash in sequence.",
       "After the sequence finishes, tap the blocks in the same order.",
       "The sequence gets longer until you make two errors at the same length.",
-      "Average span is 5–7; trained individuals reach 8–9.",
+      "Average span is 5 to 7; trained individuals reach 8 to 9.",
     ],
     primaryLabel: "Max span",
     unit: "",
   },
   insight: {
     name: "Insight & Reframe",
-    icon: "💡",
+    code: "07",
     description:
-      "Insight problem-solving and cognitive reappraisal. A different kind of cognitive exercise  --  creative rather than reactive.",
+      "Insight problem-solving and cognitive reappraisal. Creative rather than reactive cognitive practice.",
     instructions: [
-      "You are presented with a problem that requires an insight (aha!) rather than deliberate reasoning.",
+      "You are presented with a problem that requires an insight rather than deliberate reasoning.",
       "Take your time. There is no speed pressure.",
-      "After solving (or giving up), you may journal a reframe of the problem in your own terms.",
-      "Solve time is tracked, but the value here is the practice, not the score.",
+      "After solving (or giving up), journal a reframe in your own words.",
+      "Solve time is tracked, though the value lies in the practice itself.",
     ],
     primaryLabel: "Solve time",
     unit: "s",
@@ -127,7 +136,7 @@ export async function generateMetadata({ params }: { params: Promise<{ game: str
   const meta = GAME_META[game];
   if (!meta) return { title: "Mind Gym" };
   return {
-    title: `${meta.name}  --  Mind Gym`,
+    title: `${meta.name} · Mind Gym`,
     description: meta.description,
   };
 }
@@ -138,6 +147,10 @@ export default async function GamePage({ params }: { params: Promise<{ game: str
   if (!meta) notFound();
 
   const gameId = game as GameId;
+  const now = new Date();
+  const settings = await renderSettings();
+  const todayISO = toISODate(calendarDateInZone(now, settings.timeZone));
+  const currentMinute = minuteOfDayInZone(now, settings.timeZone);
   const [trend, recent] = await Promise.all([
     gameTrend(gameId, 30),
     listGames({ game: gameId, limit: 10 }),
@@ -152,14 +165,23 @@ export default async function GamePage({ params }: { params: Promise<{ game: str
         >
           ← Mind Gym
         </Link>
-        <div className="flex items-center gap-3">
-          <span className="text-3xl">{meta.icon}</span>
+        <div className="flex items-start gap-3">
+          <span className="nums mt-1 font-mono text-xs text-text-3">{meta.code}</span>
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-text-1">{meta.name}</h1>
             <p className="mt-0.5 text-sm text-text-3">{meta.description}</p>
           </div>
         </div>
       </header>
+
+      {/* Playable game module */}
+      {gameId === "pvt" && <PvtGame date={todayISO} currentMinute={currentMinute} />}
+      {gameId === "stroop" && <StroopGame date={todayISO} currentMinute={currentMinute} />}
+      {gameId === "gonogo" && <GoNoGoGame date={todayISO} currentMinute={currentMinute} />}
+      {gameId === "digit-span" && <DigitSpanGame date={todayISO} currentMinute={currentMinute} />}
+      {gameId === "corsi" && <CorsiGame date={todayISO} currentMinute={currentMinute} />}
+      {gameId === "nback" && <NbackGame date={todayISO} currentMinute={currentMinute} />}
+      {gameId === "insight" && <InsightGame date={todayISO} currentMinute={currentMinute} />}
 
       {/* Instructions */}
       <Card padded>
@@ -189,7 +211,7 @@ export default async function GamePage({ params }: { params: Promise<{ game: str
                   key={r.id}
                   className="flex-1 rounded-t bg-accent/60 transition-all hover:bg-accent"
                   style={{ height: `${Math.max(4, height)}%` }}
-                  title={`${r.date}: ${r.primaryMetric ?? " -- "} ${meta.unit}`}
+                  title={`${r.date}: ${r.primaryMetric ?? "n/a"} ${meta.unit}`}
                 />
               );
             })}
@@ -219,7 +241,7 @@ export default async function GamePage({ params }: { params: Promise<{ game: str
                 <div>
                   <p className="nums text-sm text-text-1">{r.date}</p>
                   <p className="nums text-xs text-text-3">
-                    {r.durationSeconds > 0 ? `${Math.round(r.durationSeconds / 60)}m` : " -- "}
+                    {r.durationSeconds > 0 ? `${Math.round(r.durationSeconds / 60)}m` : "n/a"}
                     {r.isPractice ? " · practice" : ""}
                   </p>
                 </div>
@@ -227,7 +249,7 @@ export default async function GamePage({ params }: { params: Promise<{ game: str
                   <span className="nums text-lg font-bold text-text-1">
                     {r.primaryMetric !== null
                       ? `${r.primaryMetric}${meta.unit ? ` ${meta.unit}` : ""}`
-                      : " -- "}
+                      : "n/a"}
                   </span>
                   {r.isPractice && (
                     <Badge tone="neutral" className="ml-2 text-[10px]">Practice</Badge>

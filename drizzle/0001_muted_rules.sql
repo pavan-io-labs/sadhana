@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `muted_rules` text DEFAULT '[]' NOT NULL;

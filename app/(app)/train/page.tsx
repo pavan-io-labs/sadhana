@@ -18,11 +18,12 @@ import {
   isDeloadWeek,
   describeSuggestion,
 } from "@/lib/training";
-import { planSession } from "@/lib/workouts";
+import { WorkoutLogger } from "@/components/train/workout-logger";
+import { planSession, workoutsOn } from "@/lib/workouts";
 
 export const metadata = {
   title: "Train",
-  description: "Today's training session  --  logged, with load suggestions.",
+  description: "Today's training session, logged with load suggestions.",
 };
 
 export default async function TrainPage() {
@@ -40,13 +41,15 @@ export default async function TrainPage() {
 
   const todaySessions = sessionsOnDate(today, settings.activeTrack);
 
-  // Build exercise plans with suggestions for each session
-  const sessionPlans = await Promise.all(
-    todaySessions.map(async (session) => ({
-      session,
-      exercises: await planSession(session, { isDeload: deload, before: todayISO }),
-    })),
-  );
+  const [sessionPlans, loggedToday] = await Promise.all([
+    Promise.all(
+      todaySessions.map(async (session) => ({
+        session,
+        exercises: await planSession(session, { isDeload: deload, before: todayISO }),
+      })),
+    ),
+    workoutsOn(todayISO),
+  ]);
 
   const allSessions = sessionsForTrack(settings.activeTrack);
 
@@ -61,15 +64,11 @@ export default async function TrainPage() {
       </header>
 
       {deload && (
-        <div className="card flex items-start gap-3 border-warn/30 bg-warn/5 p-4">
-          <span className="mt-0.5 text-warn text-lg">⚡</span>
-          <div>
-            <p className="font-medium text-warn">Deload week</p>
-            <p className="mt-1 text-sm text-text-2">
-              Same weights, fewer sets. Volume comes down so recovery can catch up.
-              Three hard weeks earned this  --  use it.
-            </p>
-          </div>
+        <div className="card border-warn/30 bg-warn/5 p-4">
+          <p className="text-sm font-medium text-warn">Deload week</p>
+          <p className="mt-1 text-sm text-text-2">
+            Same weights, fewer sets. Volume comes down so recovery can catch up.
+          </p>
         </div>
       )}
 
@@ -93,27 +92,23 @@ export default async function TrainPage() {
               </div>
             </div>
 
-            {/* Fuel guidance */}
             <div className="border-b border-line bg-surface-2/50 px-4 py-3">
               <p className="text-sm font-medium text-text-1">
-                🍌 {session.fuel.headline}
+                Fuel: {session.fuel.headline}
               </p>
-              <p className="mt-1 text-xs text-text-3">{session.fuel.why.slice(0, 140)}…</p>
+              <p className="mt-1 text-xs text-text-3">{session.fuel.why.slice(0, 140)}...</p>
             </div>
 
-            {/* Cautions */}
             {session.cautions.length > 0 && (
               <div className="border-b border-line px-4 py-3">
                 {session.cautions.map((caution, i) => (
-                  <p key={i} className="text-xs text-warn flex items-start gap-2">
-                    <span className="mt-0.5 shrink-0">⚠</span>
-                    <span>{caution}</span>
+                  <p key={i} className="text-xs text-warn">
+                    Caution: {caution}
                   </p>
                 ))}
               </div>
             )}
 
-            {/* Exercises */}
             <div className="divide-y divide-line">
               {exercises.map(({ exercise, suggestion, last }) => (
                 <div key={exercise.slug} className="px-4 py-4">
@@ -126,32 +121,72 @@ export default async function TrainPage() {
                       <p className="text-sm font-medium text-accent">
                         {describeSuggestion(suggestion)}
                       </p>
-                      <p className="text-xs text-text-3">
-                        {exercise.sets} × {exercise.prescription.split("×")[1]?.trim() ?? exercise.prescription}
+                      <p className="nums text-xs text-text-3">
+                        {exercise.sets} x {exercise.prescription.split("×")[1]?.trim() ?? exercise.prescription}
                       </p>
                     </div>
                   </div>
 
-                  {/* Form cue */}
-                  <p className="mt-2 text-xs text-text-3 leading-relaxed italic">
-                    💡 {exercise.cue}
+                  <p className="mt-2 text-xs leading-relaxed text-text-3">
+                    Cue: {exercise.cue}
                   </p>
 
-                  {/* Suggestion reasoning */}
                   <p className="mt-1.5 text-xs text-text-3">
                     {suggestion.reason}
                   </p>
 
                   {last && (
-                    <p className="mt-1 text-xs text-text-3/70">
-                      Last: {last.date}  --  {last.sets.filter(s => !s.isWarmup && s.completed).length} working sets
+                    <p className="nums mt-1 text-xs text-text-3/70">
+                      Last: {last.date} · {last.sets.filter((s) => !s.isWarmup && s.completed).length} working sets
                     </p>
                   )}
                 </div>
               ))}
             </div>
+
+            <div className="border-t border-line p-4 bg-surface-2/20">
+              <WorkoutLogger
+                date={todayISO}
+                track={settings.activeTrack}
+                sessionSlug={session.slug}
+                sessionName={session.name}
+                weekInCycle={week}
+                isDeload={deload}
+                exercises={exercises.map(({ exercise, suggestion }) => ({
+                  slug: exercise.slug,
+                  name: exercise.name,
+                  target: exercise.target,
+                  sets: deload ? Math.max(1, Math.round(exercise.sets * 0.6)) : exercise.sets,
+                  measure: exercise.measure,
+                  prescription: exercise.prescription,
+                  suggestedWeight:
+                    suggestion.kind === "increase" ||
+                    suggestion.kind === "hold" ||
+                    suggestion.kind === "deload"
+                      ? suggestion.weightKg
+                      : null,
+                }))}
+              />
+            </div>
           </Card>
         ))
+      )}
+
+      {loggedToday.length > 0 && (
+        <Card padded>
+          <h2 className="text-sm font-semibold text-text-1 mb-2">Logged today</h2>
+          <div className="space-y-2">
+            {loggedToday.map((w) => (
+              <div key={w.id} className="flex items-center justify-between text-xs border-t border-line pt-2 first:border-t-0 first:pt-0">
+                <span className="font-medium text-text-1">{w.sessionName}</span>
+                <span className="nums text-text-3">
+                  {w.sets.filter((s) => s.completed).length} completed sets
+                  {w.fasted ? " · fasted" : ""}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
       )}
 
       {/* All sessions in this track */}

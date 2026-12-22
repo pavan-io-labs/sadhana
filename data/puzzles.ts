@@ -56,10 +56,10 @@ export const INSIGHT_PUZZLES: InsightPuzzle[] = [
   },
   {
     id: "ip-05",
-    text: "Move one matchstick to make this equation true: VI = IX + III",
-    hint: "Roman numerals are made of sticks.",
-    answer: "Move one stick from IX to make it X, and the equation becomes VI = X − III (but in the classic version: move the I from the left of X to after VI to get VII = IX − II, or simply VI + III = IX by moving the = sign).",
-    difficulty: 3,
+    text: "Move one matchstick to make this equation true: VI + III = XI",
+    hint: "Look closely at the result on the right.",
+    answer: "Move the 'I' from the right side of XI to the left side of the X to turn XI (11) into IX (9): VI + III = IX.",
+    difficulty: 2,
   },
   {
     id: "ip-06",
@@ -77,9 +77,9 @@ export const INSIGHT_PUZZLES: InsightPuzzle[] = [
   },
   {
     id: "ip-08",
-    text: "A windowless room has 3 light bulbs. You cannot see inside. You have 3 switches, each connected to one bulb. How to identify each? (You can enter only once.)",
-    hint: "Use senses beyond sight.",
-    answer: "Turn switch 1 on for 10 min, turn it off, turn switch 2 on. Enter: the hot-but-off bulb = switch 1, the on bulb = switch 2, the cold-off bulb = switch 3.",
+    text: "A lily pad doubles in size every day. If it takes 48 days to cover the entire pond, how many days does it take to cover half the pond?",
+    hint: "Work backwards from day 48.",
+    answer: "47 days. Since it doubles every day, it was half full the day before it became full.",
     difficulty: 2,
   },
 ];

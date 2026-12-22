@@ -10,6 +10,7 @@
 
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -54,7 +55,7 @@ export const TECHNIQUES: BreathTechnique[] = [
     pattern: [1, 0, 1, 0],
     description: "Bellows breath. Equal forceful inhale and exhale through the nose.",
     requiresEmptyStomach: true,
-    cautions: "Same contraindications as Kapalabhati. Sympathetically activating  --  not for evening.",
+    cautions: "Same contraindications as Kapalabhati. Sympathetically activating: not for evening.",
   },
   {
     slug: "box",
@@ -81,11 +82,13 @@ const PHASE_COLORS = [
 ];
 
 type BreathPacerProps = {
+  date?: string;
   technique?: BreathTechnique;
   rounds?: number;
 };
 
-export function BreathPacer({ technique: initialTechnique, rounds: targetRounds = 10 }: BreathPacerProps) {
+export function BreathPacer({ date, technique: initialTechnique, rounds: targetRounds = 10 }: BreathPacerProps) {
+  const router = useRouter();
   const [technique, setTechnique] = useState(initialTechnique ?? TECHNIQUES[0]);
   const [running, setRunning] = useState(false);
   const [phase, setPhase] = useState(0); // 0-3: inhale, holdIn, exhale, holdOut
@@ -94,6 +97,7 @@ export function BreathPacer({ technique: initialTechnique, rounds: targetRounds 
   const [stomachConfirmed, setStomachConfirmed] = useState(false);
   const animRef = useRef<number | null>(null);
   const startTimeRef = useRef(0);
+  const loggedRef = useRef(false);
 
   const phaseDuration = technique.pattern[phase];
   const cycleTotal = technique.pattern.reduce((a, b) => a + b, 0);
@@ -106,6 +110,31 @@ export function BreathPacer({ technique: initialTechnique, rounds: targetRounds 
     setRunning(false);
     if (animRef.current) cancelAnimationFrame(animRef.current);
   }, []);
+
+  const logSession = useCallback(
+    async (rounds: number, durationSeconds: number) => {
+      if (!date || loggedRef.current) return;
+      loggedRef.current = true;
+      try {
+        const resp = await fetch("/api/practice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            date,
+            kind: "pranayama",
+            practiceSlug: technique.slug,
+            durationSeconds: Math.max(1, Math.round(durationSeconds)),
+            rounds,
+            emptyStomachConfirmed: stomachConfirmed,
+          }),
+        });
+        if (resp.ok) router.refresh();
+      } catch {
+        // Non-blocking: UI still shows completed rounds.
+      }
+    },
+    [date, router, stomachConfirmed, technique.slug],
+  );
 
   const tick = useCallback(() => {
     const elapsed = (performance.now() - startTimeRef.current) / 1000;
@@ -135,11 +164,12 @@ export function BreathPacer({ technique: initialTechnique, rounds: targetRounds 
 
     if (roundsCompleted >= targetRounds) {
       stop();
+      void logSession(roundsCompleted, elapsed);
       return;
     }
 
     animRef.current = requestAnimationFrame(() => tickRef.current?.());
-  }, [technique, cycleTotal, targetRounds, stop]);
+  }, [technique, cycleTotal, targetRounds, stop, logSession]);
 
   // Keep tickRef in sync with latest tick
   useEffect(() => {
@@ -148,6 +178,7 @@ export function BreathPacer({ technique: initialTechnique, rounds: targetRounds 
 
   const start = useCallback(() => {
     startTimeRef.current = performance.now();
+    loggedRef.current = false;
     setRunning(true);
     setCompletedRounds(0);
     setPhase(0);
@@ -197,7 +228,7 @@ export function BreathPacer({ technique: initialTechnique, rounds: targetRounds 
         {/* Cautions */}
         {technique.cautions && (
           <div className="rounded-lg border border-warn/30 bg-warn/5 px-3 py-2 text-xs text-warn max-w-xs">
-            ⚠️ {technique.cautions}
+            Caution: {technique.cautions}
           </div>
         )}
 
@@ -273,7 +304,7 @@ export function BreathPacer({ technique: initialTechnique, rounds: targetRounds 
             </div>
 
             {completedRounds >= targetRounds && !running && (
-              <Badge tone="ok">✓ {targetRounds} rounds complete</Badge>
+              <Badge tone="ok">{targetRounds} rounds complete</Badge>
             )}
           </>
         )}
