@@ -68,6 +68,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Explicit opt-in for ephemeral public portfolio demos (never set for private data).
+  if (process.env.SADHANA_DEMO_MODE === "true") {
+    return NextResponse.next();
+  }
+
   if (isPublicPath(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
