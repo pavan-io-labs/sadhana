@@ -9,7 +9,7 @@ import { SCIENCE_CARDS, TIERS, type EvidenceTier } from "@/data/science-cards";
 
 export const metadata = {
   title: "Science",
-  description: "Evidence cards behind every practice  --  tiered honestly from Strong to Traditional-only.",
+  description: "Evidence cards behind every practice, tiered honestly from Strong to Traditional-only.",
 };
 
 export default function SciencePage() {
@@ -22,7 +22,7 @@ export default function SciencePage() {
       <header>
         <h1 className="text-xl font-semibold tracking-tight text-text-1">Science</h1>
         <p className="mt-1 text-sm text-text-3">
-          {SCIENCE_CARDS.length} evidence cards. Every block, exercise, and practice links to its card  --  the reasoning is one tap from the action.
+          {SCIENCE_CARDS.length} evidence cards. Every block, exercise, and practice links to its card; the reasoning is one tap from the action.
         </p>
       </header>
 
@@ -48,13 +48,13 @@ export default function SciencePage() {
           href="/science/search"
           className="card px-4 py-2 text-sm text-accent hover:border-accent/40 transition-colors"
         >
-          🔍 Literature search
+          Literature search
         </Link>
         <Link
           href="/science/library"
           className="card px-4 py-2 text-sm text-text-2 hover:border-accent/40 transition-colors"
         >
-          📚 Saved papers
+          Saved papers
         </Link>
       </div>
 

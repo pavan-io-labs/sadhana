@@ -1,24 +1,38 @@
 /**
- * /science/[id]  --  individual evidence card detail page.
+ * /science/[id]: individual evidence card detail page.
  */
 
-import { notFound } from "next/navigation";
+import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
-import { Card, CardHeader } from "@/components/ui/card";
+import { notFound } from "next/navigation";
+import { CardNotes } from "@/components/science/card-notes";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader } from "@/components/ui/card";
 import { findCard, TIERS } from "@/data/science-cards";
+import { getDb, schema } from "@/lib/db";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const card = findCard(id);
   if (!card) return { title: "Science" };
-  return { title: `${card.title}  --  Science`, description: card.headline };
+  return { title: `${card.title} | Science`, description: card.headline };
 }
 
 export default async function ScienceCardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const card = findCard(id);
   if (!card) notFound();
+
+  const db = await getDb();
+  const notes = await db
+    .select({
+      id: schema.scienceNotes.id,
+      body: schema.scienceNotes.body,
+      createdAt: schema.scienceNotes.createdAt,
+    })
+    .from(schema.scienceNotes)
+    .where(eq(schema.scienceNotes.cardId, card.id))
+    .orderBy(desc(schema.scienceNotes.createdAt), desc(schema.scienceNotes.id));
 
   const tierInfo = TIERS[card.tier];
 
@@ -89,6 +103,8 @@ export default async function ScienceCardPage({ params }: { params: Promise<{ id
           </div>
         </Card>
       )}
+
+      <CardNotes cardId={card.id} initialNotes={notes} />
     </div>
   );
 }
