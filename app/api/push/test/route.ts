@@ -39,8 +39,8 @@ export async function POST() {
     }
 
     const payload = JSON.stringify({
-      title: "Sadhana  --  Test",
-      body: "Push notifications are working! 🎉",
+      title: "Sadhana: Test",
+      body: "Push notifications are active.",
     });
 
     const results = await Promise.allSettled(

@@ -1,10 +1,10 @@
 /**
- * Science library  --  saved papers.
+ * Science library: saved papers with personal notes and removal.
  */
 
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { LibraryList } from "@/components/science/library-list";
+import { Card } from "@/components/ui/card";
 import { getSavedPapers } from "@/lib/literature";
 
 export const metadata = {
@@ -41,39 +41,7 @@ export default async function ScienceLibraryPage() {
           </div>
         </Card>
       ) : (
-        <div className="space-y-3">
-          {papers.map((paper) => (
-            <Card key={paper.id} padded>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-medium text-text-1 leading-snug">{paper.title}</h3>
-                  <p className="mt-1 text-xs text-text-3">
-                    {paper.authors.slice(0, 80)}{paper.authors.length > 80 ? "…" : ""}
-                    {paper.journal ? ` · ${paper.journal}` : ""}
-                    {paper.year ? ` (${paper.year})` : ""}
-                  </p>
-                </div>
-                <Badge tone={paper.evidenceType.includes("meta") || paper.evidenceType.includes("systematic") ? "ok" : "neutral"}>
-                  {paper.evidenceType.replace("-", " ")}
-                </Badge>
-              </div>
-              {paper.abstract && (
-                <p className="mt-2 text-xs text-text-3 leading-relaxed line-clamp-2">{paper.abstract}</p>
-              )}
-              <div className="mt-2 flex items-center gap-3 text-xs">
-                {paper.citedByCount !== null && (
-                  <span className="nums text-text-3">{paper.citedByCount} citations</span>
-                )}
-                {paper.url && (
-                  <a href={paper.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-                    Read →
-                  </a>
-                )}
-                {paper.note && <span className="text-text-3">📝 {paper.note}</span>}
-              </div>
-            </Card>
-          ))}
-        </div>
+        <LibraryList papers={papers} />
       )}
     </div>
   );

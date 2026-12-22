@@ -11,9 +11,9 @@ import type { ReactNode } from "react";
  */
 
 export const inputClass =
-  "w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-text-1 placeholder:text-text-3 focus:border-accent";
+  "w-full min-h-9 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-text-1 placeholder:text-text-3 transition-colors hover:border-line-strong focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent/50";
 
-export const selectClass = `${inputClass} appearance-none bg-[length:1rem] pr-9`;
+export const selectClass = `${inputClass} appearance-none bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a9099' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] bg-[length:1rem] bg-[right_0.65rem_center] bg-no-repeat pr-9`;
 
 export function Field({
   label,

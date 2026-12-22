@@ -226,3 +226,25 @@ export function formatLongDate(
   const instant = new Date(Date.UTC(date.year, date.month - 1, date.day));
   return new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(instant);
 }
+
+/**
+ * Duration of sleep in minutes from lights-out (`sleepMinute`) to waking (`wakeMinute`).
+ *
+ * Handles every convention used across the app:
+ * - Pre-midnight lights-out as 0..1439 (e.g. 23:00 = 1380 -> 06:30 = 390 => 450m)
+ * - Post-midnight lights-out above 1440 (e.g. 00:30 = 1470 -> 06:00 = 360 => 330m)
+ * - Negative pre-midnight lights-out (e.g. 23:00 = -60 -> 06:30 = 390 => 450m)
+ */
+export function sleepDurationMinutes(sleepMinute: number, wakeMinute: number): number {
+  const normalizedSleep =
+    sleepMinute >= MINUTES_PER_DAY
+      ? sleepMinute - MINUTES_PER_DAY
+      : sleepMinute > 720
+        ? sleepMinute - MINUTES_PER_DAY
+        : sleepMinute;
+  const diff = wakeMinute - normalizedSleep;
+  if (diff < 0) return diff + MINUTES_PER_DAY;
+  if (diff > MINUTES_PER_DAY) return diff % MINUTES_PER_DAY;
+  return Math.round(diff);
+}
+

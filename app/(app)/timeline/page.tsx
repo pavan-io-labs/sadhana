@@ -66,7 +66,7 @@ export default async function TimelinePage() {
       <header>
         <h1 className="text-xl font-semibold tracking-tight text-text-1">Timeline</h1>
         <p className="mt-1 text-sm leading-relaxed text-text-3">
-          A block holds an offset from an anchor, never a clock time  --  so one edit re-times it
+          A block holds an offset from an anchor, never a clock time, so one edit re-times it
           correctly for every latitude and every season. The times beside each row are what today,{" "}
           {formatLongDate(date)} in {plan.place.city}, comes to.
         </p>

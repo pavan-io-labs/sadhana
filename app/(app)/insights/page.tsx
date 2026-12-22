@@ -1,86 +1,152 @@
 /**
- * Insights  --  charts, heatmaps, and correlations.
- *
- * Server-rendered: reads all the historical data and renders summary stats.
- * Client-side Recharts components would be added for interactive charts.
+ * Insights — real Recharts dose-response scatter, 90-day adherence heatmap,
+ * forgiving streaks, and corrected sleep duration math.
  */
 
+import {
+  AdherenceHeatmap,
+  PvtTrendChart,
+  SleepHistoryChart,
+  SleepPvtScatter,
+} from "@/components/insights/charts";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, Stat, StatGrid } from "@/components/ui/card";
-
-import { renderSettings } from "@/lib/settings";
-import { formatDuration } from "@/lib/time";
-import { listGames } from "@/lib/games";
+import { ensureRoutine } from "@/lib/blocks";
 import { getDb, schema } from "@/lib/db";
-import { desc, count, sql } from "drizzle-orm";
+import {
+  computeForgivingStreaks,
+  pearsonRegression,
+  type HeatmapDay,
+  type SleepPvtPoint,
+} from "@/lib/insights";
+import { listGames } from "@/lib/games";
+import { maskHas } from "@/lib/schedule";
+import { renderSettings } from "@/lib/settings";
+import {
+  addDays,
+  calendarDateInZone,
+  formatDuration,
+  parseISODate,
+  sleepDurationMinutes,
+  toISODate,
+  weekdayOf,
+} from "@/lib/time";
+import { and, desc, gte, lte } from "drizzle-orm";
 
 export const metadata = {
   title: "Insights",
-  description: "Sleep vs PVT, adherence heatmap, and the three numbers that matter.",
+  description: "Sleep vs PVT scatter, 90-day adherence heatmap, and forgiving streaks.",
 };
 
 export default async function InsightsPage() {
   const settings = await renderSettings();
+  const today = calendarDateInZone(new Date(), settings.timeZone);
+  const todayISO = toISODate(today);
+  const start90 = toISODate(addDays(today, -89));
 
   const db = await getDb();
+  const [recentLogs, pvtResultsDesc, completions90, routine] = await Promise.all([
+    db
+      .select()
+      .from(schema.dayLogs)
+      .orderBy(desc(schema.dayLogs.date))
+      .limit(90),
+    listGames({ game: "pvt", limit: 90 }),
+    db
+      .select()
+      .from(schema.blockCompletions)
+      .where(
+        and(
+          gte(schema.blockCompletions.date, start90),
+          lte(schema.blockCompletions.date, todayISO),
+        ),
+      ),
+    ensureRoutine(),
+  ]);
 
-  // Fetch recent day logs
-  const recentLogs = await db
-    .select()
-    .from(schema.dayLogs)
-    .orderBy(desc(schema.dayLogs.date))
-    .limit(30);
+  const logs30 = recentLogs.slice(0, 30);
 
-  // Fetch recent PVT results
-  const pvtResults = await listGames({ game: "pvt", limit: 30 });
+  // Sleep durations using the corrected continuous-line helper.
+  const sleepRows = logs30
+    .filter((l) => l.sleepMinute !== null && l.wakeMinute !== null)
+    .map((l) => ({
+      date: l.date,
+      minutes: sleepDurationMinutes(l.sleepMinute!, l.wakeMinute!),
+    }))
+    .reverse();
 
-  // Compute averages
-  // Compute sleep duration from wakeMinute and previous sleepMinute
-  // Simplified: use sleepQuality and sleepMinute/wakeMinute as available
-  const logsWithSleep = recentLogs.filter((l) => l.sleepMinute !== null && l.wakeMinute !== null);
-  const sleepDurations = logsWithSleep.map((l) => {
-    // Sleep duration = next wake - sleep (sleep is the previous night)
-    // Since wakeMinute is the wake time and sleepMinute is the sleep time,
-    // duration is approximately (1440 - sleepMinute + wakeMinute) or (sleepMinute is past midnight already)
-    const wake = l.wakeMinute!;
-    const sleep = l.sleepMinute!;
-    // sleepMinute > 1440 means after midnight, so duration = wakeMinute + (sleepMinute - 1440)
-    return sleep > 1440 ? wake + (1440 - (sleep - 1440)) : 1440 - sleep + wake;
-  });
   const avgSleep =
-    sleepDurations.length > 0
-      ? sleepDurations.reduce((s, d) => s + d, 0) / sleepDurations.length
+    sleepRows.length > 0
+      ? sleepRows.reduce((s, r) => s + r.minutes, 0) / sleepRows.length
       : null;
 
-  const logsWithHr = recentLogs.filter((l) => l.restingHr !== null);
+  const logsWithHr = logs30.filter((l) => l.restingHr !== null);
   const avgHr =
     logsWithHr.length > 0
       ? Math.round(logsWithHr.reduce((s, l) => s + (l.restingHr ?? 0), 0) / logsWithHr.length)
       : null;
 
+  const pvtChron = [...pvtResultsDesc].reverse();
+  const pvt30 = pvtResultsDesc.slice(0, 30);
   const avgPvt =
-    pvtResults.length > 0
-      ? Math.round(
-          pvtResults.reduce((s, r) => s + (r.primaryMetric ?? 0), 0) / pvtResults.length,
-        )
+    pvt30.length > 0
+      ? Math.round(pvt30.reduce((s, r) => s + (r.primaryMetric ?? 0), 0) / pvt30.length)
       : null;
 
-  // Completion stats
-  const completionRows = await db
-    .select({
-      total: count(),
-      completed: count(
-        sql`CASE WHEN ${schema.blockCompletions.status} = 'done' THEN 1 END`,
-      ),
-    })
-    .from(schema.blockCompletions);
+  // Pair sleep hours and PVT median RT on matching calendar dates.
+  const sleepByDate = new Map<string, number>();
+  for (const log of recentLogs) {
+    if (log.sleepMinute !== null && log.wakeMinute !== null) {
+      sleepByDate.set(
+        log.date,
+        Math.round((sleepDurationMinutes(log.sleepMinute, log.wakeMinute) / 60) * 100) / 100,
+      );
+    }
+  }
+  const pvtByDate = new Map<string, number>();
+  for (const r of pvtResultsDesc) {
+    if (r.primaryMetric !== null && !pvtByDate.has(r.date)) {
+      pvtByDate.set(r.date, r.primaryMetric);
+    }
+  }
+  const scatterPoints: SleepPvtPoint[] = [];
+  for (const [date, sleepHours] of sleepByDate) {
+    const pvtMedianRt = pvtByDate.get(date);
+    if (pvtMedianRt !== undefined) {
+      scatterPoints.push({ date, sleepHours, pvtMedianRt });
+    }
+  }
+  const regression = pearsonRegression(scatterPoints);
 
-  const totalCompletions = completionRows[0]?.total ?? 0;
-  const doneCompletions = completionRows[0]?.completed ?? 0;
+  // Build real 90-day adherence heatmap against active routine weekday masks.
+  const enabledBlocks = routine.blocks.filter((b) => b.enabled);
+  const doneByDate = new Map<string, number>();
+  for (const c of completions90) {
+    if (c.status === "done") {
+      doneByDate.set(c.date, (doneByDate.get(c.date) ?? 0) + 1);
+    }
+  }
+  const heatmapDays: HeatmapDay[] = [];
+  let totalScheduled90 = 0;
+  let totalDone90 = 0;
+  for (let i = 89; i >= 0; i--) {
+    const d = addDays(today, -i);
+    const iso = toISODate(d);
+    const weekday = weekdayOf(d);
+    const total = enabledBlocks.filter((b) => maskHas(b.weekdayMask, weekday)).length;
+    const done = doneByDate.get(iso) ?? 0;
+    const ratio = total > 0 ? Math.min(1, done / total) : 0;
+    heatmapDays.push({ date: iso, done, total, ratio });
+    if (done > 0 || i < 30) {
+      totalDone90 += done;
+      totalScheduled90 += total;
+    }
+  }
   const completionRate =
-    totalCompletions > 0 ? Math.round((doneCompletions / totalCompletions) * 100) : 0;
+    totalScheduled90 > 0 ? Math.round((totalDone90 / totalScheduled90) * 100) : 0;
+  const streaks = computeForgivingStreaks(heatmapDays, 0.6);
 
-  // Hard task before noon rate
-  const hardTaskLogs = recentLogs.filter((l) => l.hardTaskBeforeNoon !== null);
+  const hardTaskLogs = logs30.filter((l) => l.hardTaskBeforeNoon !== null);
   const hardTaskRate =
     hardTaskLogs.length > 0
       ? Math.round(
@@ -93,23 +159,24 @@ export default async function InsightsPage() {
       <header>
         <h1 className="text-xl font-semibold tracking-tight text-text-1">Insights</h1>
         <p className="mt-1 text-sm text-text-3">
-          Last 30 days · {recentLogs.length} day logs · {pvtResults.length} PVT sessions
+          {recentLogs.length} day log{recentLogs.length === 1 ? "" : "s"} ·{" "}
+          {pvtResultsDesc.length} PVT session{pvtResultsDesc.length === 1 ? "" : "s"} ·{" "}
+          {parseISODate(start90).month}/{parseISODate(start90).day} → {todayISO}
         </p>
       </header>
 
-      {/* The three numbers */}
       <Card padded>
-        <CardHeader title="The three numbers" subtitle="Weekly averages that matter" />
+        <CardHeader title="The three numbers" subtitle="Last 30 days" />
         <StatGrid cols={3}>
           <Stat
             label="Avg sleep"
-            value={avgSleep !== null ? formatDuration(avgSleep) : " -- "}
+            value={avgSleep !== null ? formatDuration(avgSleep) : "n/a"}
             hint={
               avgSleep !== null
                 ? avgSleep >= settings.sleepTargetMinutes - 15
-                  ? "On target ✓"
+                  ? "On target"
                   : "Below target"
-                : "Log sleep to see"
+                : "Check in on Today"
             }
             tone={
               avgSleep !== null && avgSleep >= settings.sleepTargetMinutes - 15
@@ -119,12 +186,12 @@ export default async function InsightsPage() {
           />
           <Stat
             label="Avg resting HR"
-            value={avgHr !== null ? `${avgHr} bpm` : " -- "}
-            hint={avgHr !== null ? (avgHr <= 65 ? "Good range" : "Track the trend") : "Log HR to see"}
+            value={avgHr !== null ? `${avgHr} bpm` : "n/a"}
+            hint={avgHr !== null ? (avgHr <= 65 ? "Good range" : "Track the trend") : "Log HR on Today"}
           />
           <Stat
             label="Avg PVT"
-            value={avgPvt !== null ? `${avgPvt} ms` : " -- "}
+            value={avgPvt !== null ? `${avgPvt} ms` : "n/a"}
             hint={
               avgPvt !== null
                 ? avgPvt <= 250
@@ -132,110 +199,60 @@ export default async function InsightsPage() {
                   : avgPvt <= 350
                     ? "Moderate"
                     : "Possible sleep debt"
-                : "Play PVT to see"
+                : "Run PVT in Mind Gym"
             }
           />
         </StatGrid>
       </Card>
 
-      {/* Adherence */}
       <Card padded>
-        <CardHeader title="Adherence" />
+        <CardHeader
+          title="Adherence & forgiving streaks"
+          subtitle="5 of 7 days at ≥60% keeps your weekly rhythm alive"
+          aside={
+            <Badge tone={streaks.weeklyTargetMet ? "ok" : "neutral"}>
+              {streaks.last7ActiveDays}/7 days this week
+            </Badge>
+          }
+        />
         <StatGrid cols={3}>
           <Stat
             label="Completion rate"
             value={`${completionRate}%`}
-            hint={`${doneCompletions} of ${totalCompletions} blocks`}
+            hint={`${totalDone90} of ${totalScheduled90} blocks`}
             tone={completionRate >= 80 ? "accent" : "default"}
           />
           <Stat
-            label="Hard task before noon"
-            value={hardTaskRate !== null ? `${hardTaskRate}%` : " -- "}
-            hint="The Pitta peak is the cognitive prime time"
+            label="Current / best streak"
+            value={`${streaks.currentStreak} / ${streaks.bestStreak}d`}
+            hint="Today doesn't break yesterday"
           />
           <Stat
-            label="Days logged"
-            value={`${recentLogs.length}`}
-            hint="Last 30 days"
+            label="Hard task before noon"
+            value={hardTaskRate !== null ? `${hardTaskRate}%` : "n/a"}
+            hint="Pitta cognitive peak"
           />
         </StatGrid>
       </Card>
 
-      {/* PVT trend */}
-      {pvtResults.length > 0 && (
-        <Card padded>
-          <CardHeader
-            title="PVT Trend"
-            subtitle={`${pvtResults.length} sessions  --  lower is better`}
-          />
-          <div className="flex items-end gap-1 h-28">
-            {pvtResults.map((r) => {
-              const maxVal = Math.max(...pvtResults.map((t) => t.primaryMetric ?? 0), 1);
-              const height = ((r.primaryMetric ?? 0) / maxVal) * 100;
-              const isGood = (r.primaryMetric ?? 999) <= 250;
-              return (
-                <div
-                  key={r.id}
-                  className={`flex-1 rounded-t transition-all ${
-                    isGood ? "bg-ok/60 hover:bg-ok" : "bg-warn/60 hover:bg-warn"
-                  }`}
-                  style={{ height: `${Math.max(4, height)}%` }}
-                  title={`${r.date}: ${r.primaryMetric ?? " -- "} ms`}
-                />
-              );
-            })}
-          </div>
-          <div className="mt-2 flex justify-between text-[10px] text-text-3">
-            <span>{pvtResults[0]?.date}</span>
-            <span>{pvtResults[pvtResults.length - 1]?.date}</span>
-          </div>
-        </Card>
-      )}
+      <SleepPvtScatter points={scatterPoints} stats={regression} />
 
-      {/* Sleep log */}
-      {logsWithSleep.length > 0 && (
-        <Card padded>
-          <CardHeader title="Sleep History" subtitle="Last 30 days" />
-          <div className="flex items-end gap-1 h-24">
-            {logsWithSleep.map((log) => {
-              const logIdx = logsWithSleep.indexOf(log);
-              const mins = logIdx >= 0 ? sleepDurations[logIdx] : 0;
-              const target = settings.sleepTargetMinutes;
-              const height = Math.min(100, (mins / (target * 1.2)) * 100);
-              const met = mins >= target - 15;
-              return (
-                <div
-                  key={log.id}
-                  className={`flex-1 rounded-t transition-all ${
-                    met ? "bg-accent/60 hover:bg-accent" : "bg-surface-2 hover:bg-surface-2/80"
-                  }`}
-                  style={{ height: `${Math.max(4, height)}%` }}
-                  title={`${log.date}: ${formatDuration(mins)}`}
-                />
-              );
-            })}
-          </div>
-          <div className="mt-2 flex justify-between text-[10px] text-text-3">
-            <span>{logsWithSleep[logsWithSleep.length - 1]?.date}</span>
-            <span>{logsWithSleep[0]?.date}</span>
-          </div>
-        </Card>
-      )}
+      <AdherenceHeatmap days={heatmapDays} />
 
-      {/* No data guidance */}
-      {recentLogs.length === 0 && pvtResults.length === 0 && (
-        <Card padded>
-          <div className="py-8 text-center text-sm text-text-3">
-            <p>No data yet. Insights appear as you log:</p>
-            <ul className="mt-3 space-y-1 text-left mx-auto max-w-xs">
-              <li>😴 Sleep hours (in day logs)</li>
-              <li>❤️ Resting heart rate</li>
-              <li>⚡ PVT reaction time (Mind Gym)</li>
-              <li>✅ Block completions</li>
-            </ul>
-          </div>
-        </Card>
-      )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <PvtTrendChart
+          data={pvtChron
+            .filter((r) => r.primaryMetric !== null)
+            .map((r) => ({ date: r.date.slice(5), medianRt: r.primaryMetric! }))}
+        />
+        <SleepHistoryChart
+          data={sleepRows.map((r) => ({
+            date: r.date.slice(5),
+            hours: Math.round((r.minutes / 60) * 10) / 10,
+          }))}
+          targetHours={settings.sleepTargetMinutes / 60}
+        />
+      </div>
     </div>
   );
 }

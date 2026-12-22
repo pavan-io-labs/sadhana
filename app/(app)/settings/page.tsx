@@ -1,9 +1,6 @@
 /**
- * Settings.
- *
- * A thin server wrapper: read the row, hand it to the form as its initial state. Every
- * mutation goes through `PATCH /api/settings` so validation happens in exactly one place,
- * and the form re-derives its preview locally rather than round-tripping to see the effect.
+ * Settings — location, anchors, timing guardrails, chronotype questionnaire,
+ * rule muting, calendar sync, and data backup/import/wipe.
  */
 
 import { SettingsForm, type SettingsFormState } from "@/components/settings/settings-form";
@@ -13,7 +10,7 @@ import { renderSettings } from "@/lib/settings";
 
 export const metadata = {
   title: "Settings",
-  description: "Location, muhurta mode, sleep target and track.",
+  description: "Location, muhurta mode, sleep target, guardrails, and data controls.",
 };
 
 export default async function SettingsPage() {
@@ -37,6 +34,10 @@ export default async function SettingsPage() {
     clock24h: settings.clock24h,
     doshaAccent: settings.doshaAccent,
     reduceMotion: settings.reduceMotion,
+    caffeineCutoffHours: settings.caffeineCutoffHours,
+    dinnerGapTargetMinutes: settings.dinnerGapTargetMinutes,
+    notifyEnabled: settings.notifyEnabled,
+    mutedRules: settings.mutedRules ?? [],
   };
 
   return (
@@ -45,11 +46,11 @@ export default async function SettingsPage() {
         <h1 className="text-xl font-semibold tracking-tight text-text-1">Settings</h1>
         <p className="mt-1 text-sm text-text-3">
           Stored in a local SQLite file. Changing your location recomputes every time in the app
-          for the new latitude  --  nothing is cached against the old one.
+          for the new latitude; nothing is cached against the old one.
         </p>
       </header>
 
-      <SettingsForm initial={initial} />
+      <SettingsForm initial={initial} chronotypeScore={settings.chronotypeScore} />
     </div>
   );
 }

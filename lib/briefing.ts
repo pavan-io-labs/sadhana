@@ -16,6 +16,9 @@ import { SCIENCE_CARDS } from "@/data/science-cards";
 export type BriefingSection = {
   heading: string;
   body: string;
+  cardId?: string;
+  cardTitle?: string;
+  cardTier?: string;
 };
 
 export type Briefing = {
@@ -24,7 +27,7 @@ export type Briefing = {
   sections: BriefingSection[];
 };
 
-type BriefingInput = {
+export type BriefingInput = {
   plan: DayPlan;
   clock24h: boolean;
   activeTrack: string;
@@ -70,7 +73,7 @@ export function composeMorningBriefing(input: BriefingInput): Briefing {
     body: [
       plan.sun.sunrise !== null
         ? `Sunrise at ${formatClock(plan.sun.sunrise, co)} in ${plan.place.city}.`
-        : `No sunrise today  --  polar conditions in ${plan.place.city}.`,
+        : `No sunrise today (polar conditions in ${plan.place.city}).`,
       plan.muhurta.brahma
         ? `Brahma Muhurta runs ${formatClock(plan.muhurta.brahma.start, co)}–${formatClock(plan.muhurta.brahma.end, co)}.`
         : "",
@@ -83,7 +86,7 @@ export function composeMorningBriefing(input: BriefingInput): Briefing {
   // 2. Training
   if (input.sessionNames.length > 0) {
     const deloadNote = input.isDeload
-      ? " This is a deload week  --  same weights, fewer sets."
+      ? " This is a deload week: same weights, fewer sets."
       : "";
     sections.push({
       heading: "Training",
@@ -95,7 +98,7 @@ export function composeMorningBriefing(input: BriefingInput): Briefing {
   sections.push({
     heading: "Timing guardrails",
     body: [
-      `Last caffeine by ${formatClock(plan.personal.caffeineCutoff, co)}  --  ${input.caffeineMg > 0 ? `${input.caffeineMg} mg logged so far` : "none yet"}.`,
+      `Last caffeine by ${formatClock(plan.personal.caffeineCutoff, co)} (${input.caffeineMg > 0 ? `${input.caffeineMg} mg logged so far` : "none yet"}).`,
       `Last food by ${formatClock(plan.personal.lastFoodBy, co)} to keep the dinner→bed gap.`,
     ].join(" "),
   });
@@ -104,7 +107,10 @@ export function composeMorningBriefing(input: BriefingInput): Briefing {
   const card = scienceOfTheDay(plan.date);
   sections.push({
     heading: "Science of the day",
-    body: `**${card.title}** (${card.tier}): ${card.headline}`,
+    body: `${card.title} (${card.tier}): ${card.headline}`,
+    cardId: card.id,
+    cardTitle: card.title,
+    cardTier: card.tier,
   });
 
   // 5. Sleep check-in
@@ -114,7 +120,7 @@ export function composeMorningBriefing(input: BriefingInput): Briefing {
     const met = input.sleepMinutes >= plan.personal.sleepTargetMinutes - 15;
     sections.push({
       heading: "Last night",
-      body: `${sleepHrs}h of sleep${met ? " ✓" : `  --  short of the ${target}h target`}.${
+      body: `${sleepHrs}h of sleep${met ? " (on target)" : ` (short of ${target}h target)`}.${
         input.pvtMedianRt !== null ? ` PVT median: ${input.pvtMedianRt} ms.` : ""
       }`,
     });

@@ -5,8 +5,8 @@ import type { Dosha } from "@/lib/dosha";
 /**
  * Small labels.
  *
- * Every badge carries text, never colour alone  --  a user with any form of colour vision
- * deficiency, or reading in bright sun, gets the same information as everyone else.
+ * Every badge carries text, never colour alone, so users with colour vision deficiency
+ * or reading in bright sunlight get the exact same signal.
  */
 
 export type BadgeTone =
@@ -19,15 +19,15 @@ export type BadgeTone =
   | Dosha;
 
 const TONES: Record<BadgeTone, string> = {
-  neutral: "border-line bg-surface-2 text-text-2",
-  accent: "border-accent/40 bg-accent/10 text-accent",
-  ok: "border-ok/40 bg-ok/10 text-ok",
-  warn: "border-warn/40 bg-warn/10 text-warn",
-  danger: "border-danger/40 bg-danger/10 text-danger",
-  info: "border-info/40 bg-info/10 text-info",
-  vata: "border-vata/40 bg-vata/10 text-vata",
-  kapha: "border-kapha/40 bg-kapha/10 text-kapha",
-  pitta: "border-pitta/40 bg-pitta/10 text-pitta",
+  neutral: "border-line bg-surface-2/80 text-text-2",
+  accent: "border-accent/30 bg-accent/8 text-accent",
+  ok: "border-ok/30 bg-ok/8 text-ok",
+  warn: "border-warn/30 bg-warn/8 text-warn",
+  danger: "border-danger/30 bg-danger/8 text-danger",
+  info: "border-info/30 bg-info/8 text-info",
+  vata: "border-vata/30 bg-vata/8 text-vata",
+  kapha: "border-kapha/30 bg-kapha/8 text-kapha",
+  pitta: "border-pitta/30 bg-pitta/8 text-pitta",
 };
 
 export function Badge({
@@ -41,7 +41,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium tracking-wide whitespace-nowrap ${TONES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[0.6875rem] font-medium tracking-[0.015em] whitespace-nowrap ${TONES[tone]} ${className}`}
     >
       {children}
     </span>

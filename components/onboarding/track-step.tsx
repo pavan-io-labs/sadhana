@@ -87,7 +87,7 @@ export function TrackStep({
       {value === "hardcore" && underslept ? (
         <p className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-xs leading-relaxed text-text-2">
           Track B on a {formatDuration(sleepTargetMinutes)} sleep target is the combination that
-          reliably goes wrong  --  the training load lands but the recovery does not. Nothing here
+          reliably goes wrong: the training load lands but the recovery does not. Nothing here
           stops you, and the app will not silently swap it; it will tell you when resting heart
           rate starts drifting.
         </p>

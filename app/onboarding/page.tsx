@@ -49,7 +49,7 @@ export default async function OnboardingPage() {
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-text-2">
           Brahma Muhurta shifts by more than an hour and a half between Indian cities, and again
-          across the year. Three answers and the app can work out yours  --  and keep working it out
+          across the year. Three answers and the app can work out yours, and keep working it out
           every morning without being asked.
         </p>
       </header>
@@ -58,7 +58,7 @@ export default async function OnboardingPage() {
 
       <p className="mt-8 text-xs leading-relaxed text-text-3">
         Everything is stored in a file on this machine. Nothing is sent anywhere, there is no
-        account, and none of it is medical advice  --  the app shows its reasoning and its sources
+        account, and none of it is medical advice: the app shows its reasoning and its sources
         so you can judge each part for yourself.
       </p>
     </main>

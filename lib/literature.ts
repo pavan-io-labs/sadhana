@@ -6,7 +6,7 @@
  */
 
 import { getDb, schema } from "./db";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 
 export type LitSource = "europepmc" | "crossref";
 
@@ -34,13 +34,30 @@ const EVIDENCE_RANK: Record<string, number> = {
   other: 5,
 };
 
-function classifyEvidence(title: string, abstract: string, pubType?: string): string {
-  const text = `${title} ${abstract} ${pubType ?? ""}`.toLowerCase();
-  if (text.includes("meta-analysis") || text.includes("meta analysis")) return "meta-analysis";
-  if (text.includes("systematic review")) return "systematic-review";
-  if (text.includes("randomized controlled") || text.includes("randomised controlled") || text.includes("rct")) return "rct";
-  if (text.includes("clinical trial")) return "clinical-trial";
-  if (text.includes("review")) return "review";
+export function classifyEvidence(title: string, abstract: string, pubTypes: string | string[] = ""): string {
+  const pubTypeText = Array.isArray(pubTypes) ? pubTypes.join(" ") : pubTypes;
+  const structured = pubTypeText.toLowerCase();
+  const text = `${title} ${abstract}`.toLowerCase();
+
+  if (/\bmeta[-\s]?analysis\b/.test(structured) || /\bmeta[-\s]?analysis\b/.test(text)) {
+    return "meta-analysis";
+  }
+  if (/\bsystematic review\b/.test(structured) || /\bsystematic review\b/.test(text)) {
+    return "systematic-review";
+  }
+  if (
+    /\brandomi[sz]ed controlled trial\b/.test(structured) ||
+    /\brandomi[sz]ed controlled\b/.test(text) ||
+    /\brct\b/.test(text)
+  ) {
+    return "rct";
+  }
+  if (/\bclinical trial\b/.test(structured) || /\bclinical trial\b/.test(text)) {
+    return "clinical-trial";
+  }
+  if (/\breview\b/.test(structured) || /\b(narrative|scoping|umbrella|literature) review\b/.test(text)) {
+    return "review";
+  }
   return "other";
 }
 
@@ -67,7 +84,7 @@ async function searchEuropePmc(query: string, limit = 20): Promise<LitResult[]> 
       evidenceType: classifyEvidence(
         (r.title as string) ?? "",
         (r.abstractText as string) ?? "",
-        (r.pubTypeList as Record<string, string[]>)?.pubType?.[0] ?? "",
+        (r.pubTypeList as Record<string, string[]>)?.pubType ?? [],
       ),
       isOpenAccess: r.isOpenAccess === "Y",
       citedByCount: typeof r.citedByCount === "number" ? r.citedByCount : null,
@@ -81,11 +98,12 @@ async function searchEuropePmc(query: string, limit = 20): Promise<LitResult[]> 
 /* ---------------------------------------------------------------- Crossref */
 
 async function searchCrossref(query: string, limit = 10): Promise<LitResult[]> {
-  const url = `https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=${limit}&select=DOI,title,author,container-title,published-print,abstract,is-referenced-by-count`;
+  const url = `https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=${limit}&select=DOI,title,author,container-title,published-print,abstract,is-referenced-by-count,type`;
+  const contact = process.env.SADHANA_CONTACT_EMAIL?.trim() || "https://github.com/pavan-io-labs/sadhana";
   try {
     const resp = await fetch(url, {
       signal: AbortSignal.timeout(8000),
-      headers: { "User-Agent": "Sadhana/1.0 (mailto:sadhana@example.com)" },
+      headers: { "User-Agent": `Sadhana/1.0 (${contact})` },
     });
     if (!resp.ok) return [];
     const data = await resp.json();
@@ -105,7 +123,7 @@ async function searchCrossref(query: string, limit = 10): Promise<LitResult[]> {
         year: (item["published-print"] as Record<string, number[][]>)?.["date-parts"]?.[0]?.[0] ?? null,
         abstract,
         url: item.DOI ? `https://doi.org/${item.DOI}` : "",
-        evidenceType: classifyEvidence(title, abstract),
+        evidenceType: classifyEvidence(title, abstract, typeof item.type === "string" ? item.type : ""),
         isOpenAccess: false,
         citedByCount: typeof item["is-referenced-by-count"] === "number" ? item["is-referenced-by-count"] : null,
       };
@@ -216,7 +234,7 @@ export async function getSavedPapers(limit = 50) {
   return db
     .select()
     .from(schema.papers)
-    .orderBy(schema.papers.savedAt)
+    .orderBy(desc(schema.papers.savedAt), desc(schema.papers.id))
     .limit(limit);
 }
 

@@ -1,29 +1,27 @@
 /**
- * Today  --  the view the app exists for.
+ * Today: where you are in the day, by the sun rather than the clock.
  *
- * Everything below is computed for this date and this latitude on the server, then handed
- * down as one `DayPlan`. The order is deliberate: what to do now, what the assistant makes of
- * the day, the shape of the whole day, the timetable itself, the windows behind it, and the
- * quantities underneath. No card repeats another's information.
- *
- * `loadDay` does the gathering  --  settings, routine, marks, advisories  --  so this page and the
- * briefing in Phase 5 are guaranteed to be judging the same day rather than each assembling
- * its own. `nowIso` is captured once here and passed to every client component that shows a
- * live time, so the first client render is byte-identical to the server's and hydration is
- * silent.
+ * Reads from the unified loadDaySnapshot seam so the Day Ring, caffeine decay arc,
+ * Focus Runner, replan controls, advisories, check-in drawer, and schedule list share
+ * one live state.
  */
 
 import { DayRing } from "@/components/day-ring/day-ring";
 import { RingLegend } from "@/components/day-ring/ring-legend";
 import { AdvisoryPanel } from "@/components/today/advisory-panel";
+import { CircadianTwin } from "@/components/today/circadian-twin";
+import { DayLogDrawer } from "@/components/today/day-log-drawer";
 import { DayNumbers } from "@/components/today/day-numbers";
+import { FocusRunner } from "@/components/today/focus-runner";
 import { LandmarkList } from "@/components/today/landmark-list";
 import { NowNext } from "@/components/today/now-next";
+import { ReplanControls } from "@/components/today/replan-controls";
 import { ScheduleList } from "@/components/today/schedule-list";
 import { WindowsCard } from "@/components/today/windows-card";
 import { Card } from "@/components/ui/card";
-import { loadDay } from "@/lib/assist";
-import { formatClock, formatLongDate, parseISODate } from "@/lib/time";
+import { activeCaffeineMg, caffeineAtBedtime } from "@/lib/caffeine";
+import { loadDaySnapshot } from "@/lib/snapshot";
+import { formatClock, formatLongDate, minuteOfDayInZone, parseISODate } from "@/lib/time";
 
 export const metadata = {
   title: "Today",
@@ -31,27 +29,45 @@ export const metadata = {
 };
 
 export default async function TodayPage() {
-  const nowIso = new Date().toISOString();
-  const view = await loadDay(new Date(nowIso));
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const view = await loadDaySnapshot(now);
   const { plan, day, clock24h, timeZone } = view;
+  const nowMinute = minuteOfDayInZone(now, timeZone);
 
-  const clock = (m: number | null) => (m === null ? " -- " : formatClock(m, { hour24: clock24h }));
+  const clock = (m: number | null) => (m === null ? "n/a" : formatClock(m, { hour24: clock24h }));
+  const caffeineDoses = view.nourish.caffeine.map((c) => ({
+    atMinute: c.atMinute,
+    milligrams: c.milligrams,
+    source: c.source,
+  }));
+  const activeMg = activeCaffeineMg(caffeineDoses, nowMinute);
+  const bedMg = caffeineAtBedtime(caffeineDoses, plan.personal.bedtime);
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="text-xl font-semibold tracking-tight text-text-1">
-          {formatLongDate(parseISODate(view.date))}
-        </h1>
-        <p className="nums mt-1 text-sm text-text-3">
-          {plan.place.city}, {plan.place.region} · sunrise {clock(plan.sun.sunrise)} · sunset{" "}
-          {clock(plan.sun.sunset)}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-text-1">
+            {formatLongDate(parseISODate(view.date))}
+          </h1>
+          <p className="nums mt-1 text-sm text-text-3">
+            {plan.place.city}, {plan.place.region} · sunrise {clock(plan.sun.sunrise)} · sunset{" "}
+            {clock(plan.sun.sunset)}
+            {caffeineDoses.length > 0 ? ` · caffeine ${Math.round(activeMg)} mg now (${Math.round(bedMg)} mg at bed)` : ""}
+          </p>
+        </div>
+        <FocusRunner date={view.date} entries={day.entries} completions={view.completions} />
       </header>
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <Card>
-          <DayRing plan={plan} clock24h={clock24h} nowIso={nowIso} />
+          <DayRing
+            plan={plan}
+            clock24h={clock24h}
+            nowIso={nowIso}
+            caffeine={caffeineDoses}
+          />
           <RingLegend clock24h={clock24h} />
         </Card>
         <div className="space-y-4">
@@ -59,6 +75,22 @@ export default async function TodayPage() {
           <AdvisoryPanel advisories={view.advisories} />
         </div>
       </div>
+
+      <DayLogDrawer
+        date={view.date}
+        initial={view.dayLog}
+        defaultWakeMinute={plan.personal.wake}
+        defaultBedtimeMinute={plan.personal.previousBedtime}
+      />
+
+      <ReplanControls
+        plan={plan}
+        day={day}
+        completions={view.completions}
+        clock24h={clock24h}
+        nowIso={nowIso}
+        timeZone={timeZone}
+      />
 
       <ScheduleList
         date={view.date}
@@ -71,6 +103,14 @@ export default async function TodayPage() {
       />
 
       <DayNumbers plan={plan} clock24h={clock24h} />
+
+      <CircadianTwin
+        wakeMinute={plan.personal.wake}
+        bedtimeMinute={plan.personal.bedtime}
+        sunriseMinute={plan.sun.sunrise ?? 360}
+        sunsetMinute={plan.sun.sunset ?? 1080}
+        clock24h={clock24h}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <LandmarkList plan={plan} clock24h={clock24h} nowIso={nowIso} />

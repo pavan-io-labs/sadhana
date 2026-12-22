@@ -7,6 +7,7 @@
 
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -20,20 +21,21 @@ const STEPS = [
   { region: "Arms", instruction: "Long strokes on upper and forearms, circular on elbows." },
   { region: "Hands", instruction: "Circular on wrists, pull each finger, massage palms." },
   { region: "Chest & Abdomen", instruction: "Broad clockwise circles over the abdomen (follows the colon)." },
-  { region: "Back", instruction: "Reach behind  --  long strokes where you can, or use a cloth." },
+  { region: "Back", instruction: "Reach behind: long strokes where you can, or use a cloth." },
   { region: "Legs", instruction: "Long strokes on thighs and shins, circular on knees and ankles." },
   { region: "Feet", instruction: "Circular on soles, pull each toe. The feet get extra time." },
 ];
 
 const CAUTIONS = [
-  "Fever or acute illness  --  skip until recovered",
-  "Skin inflammation, rash, or open wounds  --  avoid affected areas",
-  "Indigestion or just eaten  --  wait until the meal settles",
-  "Heavy menstruation  --  many traditions recommend skipping; use your judgement",
-  "Pregnancy  --  use lighter oil and gentler pressure; consult your provider",
+  "Fever or acute illness: skip until recovered",
+  "Skin inflammation, rash, or open wounds: avoid affected areas",
+  "Indigestion or just eaten: wait until the meal settles",
+  "Heavy menstruation: many traditions recommend skipping; use your judgement",
+  "Pregnancy: use lighter oil and gentler pressure; consult your provider",
 ];
 
 export function AbhyangaChecklist({ date }: { date: string }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [cautionAcknowledged, setCautionAcknowledged] = useState(false);
@@ -59,6 +61,7 @@ export function AbhyangaChecklist({ date }: { date: string }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["practice"] });
       setLogged(true);
+      router.refresh();
     },
   });
 
@@ -84,7 +87,7 @@ export function AbhyangaChecklist({ date }: { date: string }) {
       {!cautionAcknowledged ? (
         <div className="p-4 space-y-3">
           <div className="rounded-lg border border-warn/30 bg-warn/5 p-3">
-            <h4 className="text-xs font-semibold text-warn mb-2">⚠️ Review before proceeding</h4>
+            <h4 className="text-xs font-semibold text-warn mb-2">Review before proceeding</h4>
             <ul className="space-y-1.5">
               {CAUTIONS.map((caution, i) => (
                 <li key={i} className="text-xs text-text-2 flex gap-2">
@@ -117,11 +120,17 @@ export function AbhyangaChecklist({ date }: { date: string }) {
                 <span
                   className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs transition-colors ${
                     checked.has(i)
-                      ? "border-accent bg-accent text-white"
+                      ? "border-accent bg-accent text-accent-contrast"
                       : "border-line text-text-3"
                   }`}
                 >
-                  {checked.has(i) ? "✓" : i + 1}
+                  {checked.has(i) ? (
+                    <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M2.2 6.3 4.8 8.9 9.8 3.2" />
+                    </svg>
+                  ) : (
+                    i + 1
+                  )}
                 </span>
                 <div>
                   <p className={`text-sm font-medium ${checked.has(i) ? "text-text-3 line-through" : "text-text-1"}`}>
@@ -142,7 +151,7 @@ export function AbhyangaChecklist({ date }: { date: string }) {
               {allDone && <Badge tone="ok">Complete</Badge>}
             </div>
             {logged ? (
-              <p className="text-sm text-ok text-center font-medium">✓ Logged</p>
+              <p className="text-sm text-ok text-center font-medium">Logged</p>
             ) : (
               <button
                 onClick={() => logPractice.mutate()}

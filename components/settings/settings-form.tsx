@@ -28,6 +28,8 @@ import { TRACKS } from "@/data/tracks";
 import type { ApiResponse } from "@/lib/api";
 import { buildDayPlan, type DayInput } from "@/lib/day";
 import type { MuhurtaMode } from "@/lib/muhurta";
+import { ChronotypeQuestionnaire } from "@/components/settings/chronotype-questionnaire";
+import { RULE_IDS } from "@/lib/rules";
 import { formatClock, formatDuration, todayInZone } from "@/lib/time";
 import type { Chronotype, SettingsPatch, Theme } from "@/lib/validators";
 
@@ -37,6 +39,10 @@ export type SettingsFormState = Draft & {
   clock24h: boolean;
   doshaAccent: boolean;
   reduceMotion: boolean;
+  caffeineCutoffHours: number;
+  dinnerGapTargetMinutes: number;
+  notifyEnabled: boolean;
+  mutedRules: string[];
 };
 
 const CHRONOTYPES: readonly { value: Chronotype; label: string }[] = [
@@ -83,18 +89,40 @@ function diffOf(initial: SettingsFormState, next: SettingsFormState): SettingsPa
   if (initial.clock24h !== next.clock24h) patch.clock24h = next.clock24h;
   if (initial.doshaAccent !== next.doshaAccent) patch.doshaAccent = next.doshaAccent;
   if (initial.reduceMotion !== next.reduceMotion) patch.reduceMotion = next.reduceMotion;
+  if (initial.caffeineCutoffHours !== next.caffeineCutoffHours) {
+    patch.caffeineCutoffHours = next.caffeineCutoffHours;
+  }
+  if (initial.dinnerGapTargetMinutes !== next.dinnerGapTargetMinutes) {
+    patch.dinnerGapTargetMinutes = next.dinnerGapTargetMinutes;
+  }
+  if (initial.notifyEnabled !== next.notifyEnabled) patch.notifyEnabled = next.notifyEnabled;
+  if (
+    JSON.stringify([...initial.mutedRules].sort()) !==
+    JSON.stringify([...next.mutedRules].sort())
+  ) {
+    patch.mutedRules = next.mutedRules;
+  }
 
   return patch;
 }
 
 type Status = { kind: "idle" | "saving" | "saved" } | { kind: "failed"; message: string };
 
-export function SettingsForm({ initial }: { initial: SettingsFormState }) {
+export function SettingsForm({
+  initial,
+  chronotypeScore = null,
+}: {
+  initial: SettingsFormState;
+  chronotypeScore?: number | null;
+}) {
   const id = useId();
   const router = useRouter();
   const [saved, setSaved] = useState<SettingsFormState>(initial);
   const [form, setForm] = useState<SettingsFormState>(initial);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [score, setScore] = useState<number | null>(chronotypeScore);
+  const [dataStatus, setDataStatus] = useState<string>("");
+  const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
 
   const set = <K extends keyof SettingsFormState>(key: K, value: SettingsFormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -284,9 +312,180 @@ export function SettingsForm({ initial }: { initial: SettingsFormState }) {
         </div>
       </Card>
 
+      <Card>
+        <CardHeader
+          title="Timing guardrails & notifications"
+          subtitle="Defaults used by the rules engine, Briefing, and Nourish gauges."
+        />
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Caffeine cutoff (hours before bed)"
+              htmlFor={`${id}-caffeine`}
+              hint={`Latest caffeine today: ${clock(plan.personal.caffeineCutoff)}.`}
+            >
+              <input
+                id={`${id}-caffeine`}
+                type="number"
+                step="0.5"
+                min={0}
+                max={16}
+                value={form.caffeineCutoffHours}
+                onChange={(e) => set("caffeineCutoffHours", Number(e.target.value))}
+                className="field nums w-full"
+              />
+            </Field>
+            <Field
+              label="Dinner-to-bed target (minutes)"
+              htmlFor={`${id}-dinner`}
+              hint={`Last food today: ${clock(plan.personal.lastFoodBy)}.`}
+            >
+              <input
+                id={`${id}-dinner`}
+                type="number"
+                step="15"
+                min={0}
+                max={480}
+                value={form.dinnerGapTargetMinutes}
+                onChange={(e) => set("dinnerGapTargetMinutes", Number(e.target.value))}
+                className="field nums w-full"
+              />
+            </Field>
+          </div>
+          <CheckboxField
+            id={`${id}-notify`}
+            label="Enable reminder notifications preference"
+            hint="Requires VAPID keys on hosted instances; use the .ics calendar export below for OS-native alarms."
+            checked={form.notifyEnabled}
+            onChange={(v) => set("notifyEnabled", v)}
+          />
+          <div className="border-t border-line pt-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-text-3 mb-2">
+              Silence individual rules
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {RULE_IDS.map((ruleId) => {
+                const muted = form.mutedRules.includes(ruleId);
+                return (
+                  <button
+                    key={ruleId}
+                    type="button"
+                    onClick={() =>
+                      set(
+                        "mutedRules",
+                        muted
+                          ? form.mutedRules.filter((r) => r !== ruleId)
+                          : [...form.mutedRules, ruleId],
+                      )
+                    }
+                    className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                      muted
+                        ? "border-warn bg-warn/10 text-warn line-through"
+                        : "border-line text-text-2 hover:border-accent/40"
+                    }`}
+                  >
+                    {ruleId
+                      .replaceAll("-", " ")
+                      .replace(/^./, (c) => c.toUpperCase())
+                      .replace(/\bhr\b/i, "HR")}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <ChronotypeQuestionnaire
+        existingScore={score}
+        onComplete={(newScore, chronotype) => {
+          setScore(newScore);
+          set("chronotype", chronotype);
+          void fetch("/api/settings", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chronotype, chronotypeScore: newScore }),
+          }).then(() => router.refresh());
+        }}
+      />
+
+      <Card>
+        <CardHeader
+          title="Calendar sync & data ownership"
+          subtitle="Export a 14-day solar-adjusted .ics calendar or back up / restore your SQLite database."
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <a href="/api/ics?days=14" download className="btn text-xs">
+            Download 14-day .ics
+          </a>
+          <a href="/api/export" download="sadhana-export.json" className="btn text-xs">
+            Export JSON backup
+          </a>
+          <label className="btn text-xs cursor-pointer">
+            Import JSON ({importMode})
+            <input
+              type="file"
+              accept="application/json"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                void file.text().then(async (text) => {
+                  try {
+                    const parsed = JSON.parse(text) as { data?: Record<string, unknown[]> };
+                    const resp = await fetch("/api/import", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ mode: importMode, data: parsed.data ?? parsed }),
+                    });
+                    const res = (await resp.json()) as ApiResponse<{ total?: number }>;
+                    setDataStatus(
+                      res.ok
+                        ? `Imported ${res.data.total ?? 0} rows (${importMode}).`
+                        : `Import failed: ${res.error}`,
+                    );
+                    if (res.ok) router.refresh();
+                  } catch {
+                    setDataStatus("Invalid JSON file.");
+                  }
+                });
+              }}
+            />
+          </label>
+          <select
+            value={importMode}
+            onChange={(e) => setImportMode(e.target.value as "merge" | "replace")}
+            className="field text-xs"
+            aria-label="Import mode"
+          >
+            <option value="merge">Merge</option>
+            <option value="replace">Replace</option>
+          </select>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              if (!window.confirm("Wipe all logged data (keeping settings)? This cannot be undone.")) return;
+              void fetch("/api/import", {
+                method: "DELETE",
+                headers: { "x-confirm-wipe": "yes-wipe-everything" },
+              }).then(async (r) => {
+                const res = (await r.json()) as ApiResponse<unknown>;
+                setDataStatus(res.ok ? "All data wiped (settings kept)." : res.error);
+                if (res.ok) router.refresh();
+              });
+            }}
+          >
+            Wipe data
+          </Button>
+        </div>
+        {dataStatus ? <p className="mt-2 text-xs text-text-2">{dataStatus}</p> : null}
+      </Card>
+
       <DayPreview plan={plan} clock24h={form.clock24h} />
 
-      <div className="sticky bottom-16 z-10 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-1/95 p-3 backdrop-blur lg:bottom-4">
+      <div className="sticky bottom-16 z-10 mr-0 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-1/95 p-3 backdrop-blur sm:mr-32 lg:bottom-4 lg:mr-36">
         <p aria-live="polite" className="min-w-0 text-xs text-text-3">
           {status.kind === "failed" ? (
             <span className="text-danger">{status.message}</span>

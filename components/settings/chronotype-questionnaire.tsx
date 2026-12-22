@@ -120,7 +120,7 @@ export function ChronotypeQuestionnaire({
   };
 
   if (submitted) {
-    const score = existingScore ?? totalScore ?? 0;
+    const score = totalScore ?? existingScore ?? 0;
     return (
       <Card padded>
         <CardHeader title="Chronotype" subtitle="Reduced MEQ result" />

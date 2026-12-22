@@ -50,7 +50,7 @@ export const DOSHA_PERIODS: readonly DoshaPeriod[] = [
     dosha: "vata",
     start: 2 * 60,
     end: 6 * 60,
-    label: "Vata  --  pre-dawn",
+    label: "Vata · pre-dawn",
     qualities: "Light, mobile, clear. The quietest air of the day.",
     suits:
       "Waking, elimination, meditation and pranayama, study, and anything that needs an uncluttered mind. Brahma Muhurta sits inside this period.",
@@ -61,7 +61,7 @@ export const DOSHA_PERIODS: readonly DoshaPeriod[] = [
     dosha: "kapha",
     start: 6 * 60,
     end: 10 * 60,
-    label: "Kapha  --  morning",
+    label: "Kapha · morning",
     qualities: "Heavy, slow, stable. Sleeping into it makes the whole day sluggish.",
     suits:
       "Movement that counters the heaviness: Surya Namaskar, mobility, a walk in daylight. Light breakfast if you eat one.",
@@ -72,7 +72,7 @@ export const DOSHA_PERIODS: readonly DoshaPeriod[] = [
     dosha: "pitta",
     start: 10 * 60,
     end: 14 * 60,
-    label: "Pitta  --  midday",
+    label: "Pitta · midday",
     qualities: "Hot, sharp, transforming. Digestive and cognitive fire both peak here.",
     suits:
       "The main meal of the day, and the hardest cognitive work. Abhijit Muhurta falls in the middle of it.",
@@ -83,10 +83,10 @@ export const DOSHA_PERIODS: readonly DoshaPeriod[] = [
     dosha: "vata",
     start: 14 * 60,
     end: 18 * 60,
-    label: "Vata  --  afternoon",
+    label: "Vata · afternoon",
     qualities: "Light and mobile again; attention scatters more easily.",
     suits:
-      "Creative and associative work, conversation, and  --  at the tail end  --  strength and power training, when core temperature peaks.",
+      "Creative and associative work, conversation, and, at the tail end, strength and power training, when core temperature peaks.",
     avoid: "Caffeine (it is past the cutoff for most bedtimes) and decision-heavy work.",
   },
   {
@@ -94,7 +94,7 @@ export const DOSHA_PERIODS: readonly DoshaPeriod[] = [
     dosha: "kapha",
     start: 18 * 60,
     end: 22 * 60,
-    label: "Kapha  --  evening",
+    label: "Kapha · evening",
     qualities: "Heavy and settling. The body is being invited to slow down.",
     suits:
       "An early, light dinner, a gentle walk, dim light, wind-down practice, and being asleep by the end of it.",
@@ -105,7 +105,7 @@ export const DOSHA_PERIODS: readonly DoshaPeriod[] = [
     dosha: "pitta",
     start: 22 * 60,
     end: 26 * 60,
-    label: "Pitta  --  night",
+    label: "Pitta · night",
     qualities: "Metabolic and repairing. Its work is done on you, not by you.",
     suits: "Deep sleep. Growth hormone, glymphatic clearance and tissue repair peak here.",
     avoid:

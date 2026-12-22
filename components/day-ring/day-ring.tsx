@@ -21,6 +21,7 @@
  */
 
 import { useLiveDate } from "@/components/hooks";
+import { caffeineArcSegments, type CaffeineDose } from "@/lib/caffeine";
 import type { DayPlan } from "@/lib/day";
 import { DOSHA_BANDS, doshaAt, nextDoshaChange } from "@/lib/dosha";
 import type { Window } from "@/lib/muhurta";
@@ -48,6 +49,8 @@ const SLEEP_R = 96;
 const SLEEP_W = 6;
 const DAYNIGHT_R = 84;
 const DAYNIGHT_W = 8;
+const CAFFEINE_R = 73;
+const CAFFEINE_W = 3;
 const HAND = { inner: 24, outer: 154 } as const;
 
 /** The four labelled hours, and the ticks between them. */
@@ -58,14 +61,14 @@ type WindowArc = {
   id: string;
   label: string;
   window: Window;
-  /** The dosha period the window belongs to  --  tint and fact are the same thing here. */
+  /** The dosha period the window belongs to: tint and fact are the same thing here. */
   color: string;
   opacity: number;
 };
 
 /**
- * In fixed mode Brahma Muhurta and Pratah Sandhya are adjacent, sharing the sunrise−48
- * boundary, so the second is drawn fainter  --  otherwise they read as one long arc.
+ * In fixed mode Brahma Muhurta and Pratah Sandhya are adjacent, sharing the sunrise-48
+ * boundary, so the second is drawn fainter; otherwise they read as one long arc.
  */
 function windowArcs(plan: DayPlan): WindowArc[] {
   const out: WindowArc[] = [];
@@ -91,15 +94,19 @@ export function DayRing({
   plan,
   clock24h,
   nowIso,
+  caffeine = [],
   className = "",
 }: {
   plan: DayPlan;
   clock24h: boolean;
   /** The server's clock reading, so the first client render matches it exactly. */
   nowIso: string;
+  /** Today's caffeine doses, drawn as a faint tapering inner decay arc. */
+  caffeine?: readonly CaffeineDose[];
   className?: string;
 }) {
   const minute = minuteOfDayInZone(useLiveDate(nowIso), plan.timeZone);
+  const caffeineSegments = caffeineArcSegments(caffeine, plan.personal.bedtime);
 
   const period = doshaAt(minute);
   const change = nextDoshaChange(minute);
@@ -148,6 +155,22 @@ export function DayRing({
             </path>
           ) : null}
         </g>
+
+        {/* Circulating caffeine exponential decay (5h half-life) tapering to lights out. */}
+        {caffeineSegments.length > 0 ? (
+          <g fill="none" strokeWidth={CAFFEINE_W} strokeLinecap="butt">
+            {caffeineSegments.map((seg) => (
+              <path
+                key={seg.from}
+                d={ringArc(seg.from, seg.to, CAFFEINE_R)}
+                stroke="var(--warn)"
+                strokeOpacity={0.18 + seg.intensity * 0.65}
+              >
+                <title>{`Active caffeine · ~${Math.round(seg.mg)} mg at ${clock(seg.from)}`}</title>
+              </path>
+            ))}
+          </g>
+        ) : null}
 
         {/* Asleep. */}
         <path

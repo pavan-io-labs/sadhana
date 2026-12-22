@@ -1,17 +1,18 @@
 /**
- * Science search  --  live literature search through the server proxy.
+ * Science search: live literature search through the server proxy.
  */
 
 "use client";
 
-import { useState } from "react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 
 type LitResult = {
   source: string;
   doi: string | null;
+  pmid?: string | null;
   title: string;
   authors: string;
   journal: string;
@@ -32,6 +33,10 @@ const EVIDENCE_TONES: Record<string, "ok" | "info" | "warn" | "neutral" | "accen
   other: "neutral",
 };
 
+function resultKey(r: LitResult, idx: number): string {
+  return r.doi ?? r.pmid ?? `${r.title.slice(0, 40)}:${r.year ?? idx}`;
+}
+
 export default function ScienceSearchPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
@@ -39,6 +44,7 @@ export default function ScienceSearchPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
+  const [saveState, setSaveState] = useState<Record<string, "saving" | "saved" | "error">>({});
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -56,41 +62,54 @@ export default function ScienceSearchPage() {
         setError(data.error ?? "Search failed");
       }
     } catch {
-      setError("Network error  --  check your connection");
+      setError("Network error: check your connection.");
     } finally {
       setLoading(false);
       setSearched(true);
     }
   }
 
-  async function handleSave(result: LitResult) {
+  async function handleSave(result: LitResult, key: string) {
+    setSaveState((prev) => ({ ...prev, [key]: "saving" }));
     try {
-      await fetch("/api/literature/save", {
+      const resp = await fetch("/api/literature/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(result),
       });
+      const json = (await resp.json()) as { ok?: boolean; error?: string };
+      if (!resp.ok || !json.ok) {
+        setSaveState((prev) => ({ ...prev, [key]: "error" }));
+        setError(json.error ?? "Could not save paper to library.");
+        return;
+      }
+      setSaveState((prev) => ({ ...prev, [key]: "saved" }));
     } catch {
-      // silent fail
+      setSaveState((prev) => ({ ...prev, [key]: "error" }));
+      setError("Network error while saving paper.");
     }
   }
 
   return (
     <div className="space-y-6">
-      <header>
-        <Link
-          href="/science"
-          className="mb-2 inline-flex items-center gap-1 text-xs text-text-3 hover:text-accent transition-colors"
-        >
-          ← Science
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link
+            href="/science"
+            className="mb-2 inline-flex items-center gap-1 text-xs text-text-3 hover:text-accent transition-colors"
+          >
+            ← Science
+          </Link>
+          <h1 className="text-xl font-semibold tracking-tight text-text-1">Literature Search</h1>
+          <p className="mt-1 text-sm text-text-3">
+            Europe PMC and Crossref. Meta-analyses and systematic reviews surface first.
+          </p>
+        </div>
+        <Link href="/science/library" className="text-xs text-accent hover:underline">
+          Open saved library
         </Link>
-        <h1 className="text-xl font-semibold tracking-tight text-text-1">Literature Search</h1>
-        <p className="mt-1 text-sm text-text-3">
-          Europe PMC + Crossref  --  meta-analyses and systematic reviews surface first.
-        </p>
       </header>
 
-      {/* Search form */}
       <form onSubmit={handleSearch} className="space-y-3">
         <div className="flex gap-2">
           <input
@@ -106,7 +125,7 @@ export default function ScienceSearchPage() {
             disabled={loading || query.trim().length < 2}
             className="btn btn-accent shrink-0"
           >
-            {loading ? "Searching…" : "Search"}
+            {loading ? "Searching..." : "Search"}
           </button>
         </div>
 
@@ -122,17 +141,18 @@ export default function ScienceSearchPage() {
                   : "border-line text-text-3 hover:border-accent/30"
               }`}
             >
-              {f === "" ? "All types" : f.replace("-", " ")}
+              {f === "" ? "All types" : f === "rct" ? "RCT" : f.replaceAll("-", " ")}
             </button>
           ))}
         </div>
       </form>
 
       {error && (
-        <div className="card border-danger/30 bg-danger/5 p-4 text-sm text-danger">{error}</div>
+        <div role="alert" className="card border-danger/30 bg-danger/5 p-4 text-sm text-danger">
+          {error}
+        </div>
       )}
 
-      {/* Results */}
       {searched && results.length === 0 && !loading && !error && (
         <div className="text-center py-8 text-sm text-text-3">
           No results found. Try different keywords.
@@ -142,58 +162,77 @@ export default function ScienceSearchPage() {
       {results.length > 0 && (
         <div className="space-y-3">
           <p className="text-xs text-text-3">{results.length} results</p>
-          {results.map((r, i) => (
-            <Card key={`${r.doi ?? i}`} padded>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-medium text-text-1 leading-snug">{r.title}</h3>
-                  <p className="mt-1 text-xs text-text-3">
-                    {r.authors.slice(0, 80)}{r.authors.length > 80 ? "…" : ""}
-                    {r.journal ? ` · ${r.journal}` : ""}
-                    {r.year ? ` (${r.year})` : ""}
+          {results.map((r, i) => {
+            const key = resultKey(r, i);
+            const state = saveState[key];
+            return (
+              <Card key={key} padded>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-medium text-text-1 leading-snug">{r.title}</h3>
+                    <p className="mt-1 text-xs text-text-3">
+                      {r.authors.slice(0, 80)}
+                      {r.authors.length > 80 ? "..." : ""}
+                      {r.journal ? ` · ${r.journal}` : ""}
+                      {r.year ? ` (${r.year})` : ""}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge tone={EVIDENCE_TONES[r.evidenceType] ?? "neutral"}>
+                      {r.evidenceType.replaceAll("-", " ")}
+                    </Badge>
+                    {r.isOpenAccess && (
+                      <Badge tone="ok" className="text-[10px]">
+                        OA
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+
+                {r.abstract && (
+                  <p className="mt-2 text-xs text-text-3 leading-relaxed line-clamp-3">
+                    {r.abstract}
                   </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Badge tone={EVIDENCE_TONES[r.evidenceType] ?? "neutral"}>
-                    {r.evidenceType.replace("-", " ")}
-                  </Badge>
-                  {r.isOpenAccess && (
-                    <Badge tone="ok" className="text-[10px]">OA</Badge>
+                )}
+
+                <div className="mt-2 flex items-center gap-3 text-xs">
+                  {r.citedByCount !== null && (
+                    <span className="nums text-text-3">{r.citedByCount} citations</span>
                   )}
-                </div>
-              </div>
-
-              {r.abstract && (
-                <p className="mt-2 text-xs text-text-3 leading-relaxed line-clamp-3">
-                  {r.abstract}
-                </p>
-              )}
-
-              <div className="mt-2 flex items-center gap-3 text-xs">
-                {r.citedByCount !== null && (
-                  <span className="nums text-text-3">
-                    {r.citedByCount} citations
-                  </span>
-                )}
-                {r.url && (
-                  <a
-                    href={r.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-accent hover:underline"
+                  {r.url && (
+                    <a
+                      href={r.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent hover:underline"
+                    >
+                      Read source
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    disabled={state === "saving" || state === "saved"}
+                    onClick={() => void handleSave(r, key)}
+                    className={`transition-colors ${
+                      state === "saved"
+                        ? "text-ok"
+                        : state === "error"
+                          ? "text-danger hover:underline"
+                          : "text-text-3 hover:text-accent"
+                    }`}
                   >
-                    Read →
-                  </a>
-                )}
-                <button
-                  onClick={() => handleSave(r)}
-                  className="text-text-3 hover:text-accent transition-colors"
-                >
-                  Save to library
-                </button>
-              </div>
-            </Card>
-          ))}
+                    {state === "saving"
+                      ? "Saving..."
+                      : state === "saved"
+                        ? "Saved to library"
+                        : state === "error"
+                          ? "Retry save"
+                          : "Save to library"}
+                  </button>
+                </div>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>

@@ -134,7 +134,7 @@ const wakeUp = (): BlockSeed => ({
 const water = (): BlockSeed => ({
   title: "Warm water, tongue, teeth",
   detail:
-    "Two glasses of warm water, scrape the tongue, then brush. Ushapan and jihva nirlekhana  --  the cheapest habits in the whole routine.",
+    "Two glasses of warm water, scrape the tongue, then brush. Ushapan and jihva nirlekhana: the cheapest habits in the whole routine.",
   category: "hygiene",
   anchor: "wake",
   offsetMinutes: 5,
@@ -144,7 +144,7 @@ const water = (): BlockSeed => ({
 });
 
 const pvt = (): BlockSeed => ({
-  title: "PVT  --  sixty seconds",
+  title: "PVT · sixty seconds",
   detail:
     "Tap as soon as the dot appears. Run at the same point every morning it becomes the one objective number in the app: your own reaction time against your own sleep.",
   category: "mindgym",
@@ -180,7 +180,7 @@ const standAndLookFar = (offsetMinutes: number): BlockSeed => ({
 const feetAfterLunch = (offsetMinutes: number): BlockSeed => ({
   title: "Ten minutes on your feet",
   detail:
-    "A slow walk after the main meal  --  shatapavali. It blunts the glucose rise and it is the reason the afternoon is not a write-off.",
+    "A slow walk after the main meal (shatapavali). It blunts the glucose rise and it is the reason the afternoon is not a write-off.",
   category: "light",
   anchor: "solarNoon",
   offsetMinutes,
@@ -211,9 +211,9 @@ const feetAfterLunch = (offsetMinutes: number): BlockSeed => ({
  * pinning a 12-minute block to it.
  */
 const eveningSit = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
-  title: "Sit again  --  the evening quiet",
+  title: "Sit again · the evening quiet",
   detail:
-    "Twenty minutes, and the second-hardest habit in the day to keep. The dial marks Sayam Sandhya, the junction after sunset  --  if it happens to fall near this, sit then instead.",
+    "Twenty minutes, and the second-hardest habit in the day to keep. The dial marks Sayam Sandhya, the junction after sunset; if it happens to fall near this, sit then instead.",
   category: "practice",
   anchor: "bedtime",
   offsetMinutes,
@@ -260,7 +260,7 @@ const nidra = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
 });
 
 const abhyanga = (offsetMinutes: number): BlockSeed => ({
-  title: "Abhyanga  --  feet and scalp",
+  title: "Abhyanga · feet and scalp",
   detail:
     "Warm sesame oil, ten minutes, feet last. Skip it with a fever, an infection, indigestion, or during menstruation.",
   category: "hygiene",
@@ -275,7 +275,7 @@ const abhyanga = (offsetMinutes: number): BlockSeed => ({
 const lightsOut = (): BlockSeed => ({
   title: "Lights out",
   detail:
-    "Not “in bed”  --  asleep. Everything upstream of this block exists so that this one is possible.",
+    "Not “in bed”, asleep. Everything upstream of this block exists so that this one is possible.",
   category: "sleep",
   anchor: "bedtime",
   offsetMinutes: 0,
@@ -287,7 +287,7 @@ const lightsOut = (): BlockSeed => ({
 });
 
 const settle = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
-  title: "Settle  --  pick the one thing",
+  title: "Settle · pick the one thing",
   detail:
     "Inbox triage and one decision: what is the single task that would make today count. Written down, not remembered.",
   category: "admin",
@@ -298,7 +298,7 @@ const settle = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
 });
 
 const deepWork = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
-  title: "Deep work  --  the hard thing first",
+  title: "Deep work · the hard thing first",
   detail:
     "The morning Kapha–Pitta handover is the steadiest attention you will get. Spend it on the task you would rather avoid, not on mail.",
   category: "work",
@@ -311,7 +311,7 @@ const deepWork = (offsetMinutes: number, durationMinutes: number): BlockSeed => 
 });
 
 const lunch = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
-  title: "Lunch  --  the main meal of the day",
+  title: "Lunch · the main meal of the day",
   detail:
     "The largest meal, eaten at the Pitta peak when digestion is strongest. Getting this one right is most of what makes an early, light dinner easy.",
   category: "food",
@@ -348,7 +348,7 @@ const secondFocus = (offsetMinutes: number, durationMinutes: number): BlockSeed 
 });
 
 const daylight = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
-  title: `Outside  --  ${durationMinutes} minutes of daylight`,
+  title: `Outside · ${durationMinutes} minutes of daylight`,
   detail:
     "The single highest-return thing in this routine, and the one most often skipped. Outdoors, no sunglasses, no window in between.",
   category: "light",
@@ -362,7 +362,7 @@ const daylight = (offsetMinutes: number, durationMinutes: number): BlockSeed => 
 });
 
 const morningSit = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
-  title: "Pratah Sandhya  --  the morning sit",
+  title: "Pratah Sandhya · the morning sit",
   detail:
     "The reason the early wake is worth anything. Sit before the day has an opinion about you: spine up, eyes closed, nothing to achieve.",
   category: "practice",
@@ -378,9 +378,9 @@ const morningSit = (offsetMinutes: number, durationMinutes: number): BlockSeed =
 });
 
 const pranayama = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
-  title: "Pranayama  --  Nadi Shodhana, then Bhramari",
+  title: "Pranayama · Nadi Shodhana, then Bhramari",
   detail:
-    "Empty stomach, always. Kapalabhati and Bhastrika belong in this slot and nowhere else  --  never within three hours of a meal.",
+    "Empty stomach, always. Kapalabhati and Bhastrika belong in this slot and nowhere else: never within three hours of a meal.",
   category: "practice",
   anchor: "wake",
   offsetMinutes,
@@ -432,7 +432,7 @@ const breakfast = (offsetMinutes: number, durationMinutes: number): BlockSeed =>
  * dinner, which anchoring it to sunset would let it do by an hour and a half.
  */
 const walk = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
-  title: "Walk  --  no headphones",
+  title: "Walk · no headphones",
   detail:
     "Afternoon daylight is a second, weaker dose for the clock, and the walking does the rest. Try it once without anything in your ears.",
   category: "light",
@@ -452,7 +452,7 @@ const walk = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
  * 185 minutes before lights out at every latitude and in every season.
  */
 const dinner = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
-  title: "Dinner  --  early, light, warm",
+  title: "Dinner · early, light, warm",
   detail:
     "Soup, khichdi, cooked vegetables. Small enough that you could go for a walk afterwards, and finished at least three hours before lights out.",
   category: "food",
@@ -468,7 +468,7 @@ const dinner = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
 });
 
 const eveningReview = (offsetMinutes: number, durationMinutes: number): BlockSeed => ({
-  title: "Close the day  --  three numbers and one intention",
+  title: "Close the day · three numbers and one intention",
   detail:
     "What got done, how the body felt, and the single thing tomorrow is for. Two minutes of writing beats an hour of turning it over in bed.",
   category: "admin",
@@ -535,7 +535,7 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
     name: "Traditional",
     tagline: "Awake inside Brahma Muhurta. The oldest shape of the day.",
     description:
-      "The strict version: up an hour and a quarter before sunrise, most of the pre-dawn spent sitting, and lights out shortly after nine. It claims the whole evening, so it only holds if nothing you care about happens after eight  --  and it is the wrong shape if you have small children, a long commute, or work that reliably runs late. Start here only if you already wake early without an alarm.",
+      "The strict version: up an hour and a quarter before sunrise, most of the pre-dawn spent sitting, and lights out shortly after nine. It claims the whole evening, so it only holds if nothing you care about happens after eight, and it is the wrong shape if you have small children, a long commute, or work that reliably runs late. Start here only if you already wake early without an alarm.",
     wakeOffsetMinutes: -75,
     sleepTargetMinutes: 450,
     track: null,
@@ -572,7 +572,7 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
     name: "Sandhya",
     tagline: "Up at the last of the dark. The shape that survives a job.",
     description:
-      "Wake half an hour before sunrise, which puts the sit inside Pratah Sandhya  --  the junction the tradition actually asks you to keep, rather than the harder window before it. Nearly eight hours of sleep, an evening that still exists, and the same day as Traditional with an hour less of it. This is the default, and the one to start from if you are not sure.",
+      "Wake half an hour before sunrise, which puts the sit inside Pratah Sandhya, the junction the tradition actually asks you to keep, rather than the harder window before it. Nearly eight hours of sleep, an evening that still exists, and the same day as Traditional with an hour less of it. This is the default, and the one to start from if you are not sure.",
     wakeOffsetMinutes: -30,
     sleepTargetMinutes: 465,
     track: null,
@@ -610,10 +610,10 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
   },
   {
     id: "gentle",
-    name: "Gentle  --  Track A",
+    name: "Gentle · Track A",
     tagline: "Enough to change something, little enough to keep.",
     description:
-      "The gentle track carried on a Sandhya-shaped day: mobility and eight Surya Namaskar each morning, strength twice a week, a walk on most of the rest, and a full eight hours of sleep. Built to be sustainable rather than impressive  --  so if you already lift three times a week it will read as a step down. Start here anyway after a long gap, or if the last routine you tried lasted nine days.",
+      "The gentle track carried on a Sandhya-shaped day: mobility and eight Surya Namaskar each morning, strength twice a week, a walk on most of the rest, and a full eight hours of sleep. Built to be sustainable rather than impressive, so if you already lift three times a week it will read as a step down. Start here anyway after a long gap, or if the last routine you tried lasted nine days.",
     wakeOffsetMinutes: -45,
     sleepTargetMinutes: 480,
     track: "gentle",
@@ -635,7 +635,7 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
       meetings(45, 100),
       secondFocus(150, 30),
       training({
-        title: "Strength  --  full body",
+        title: "Strength · full body",
         detail:
           "Twice a week, six or seven movements, the last two reps genuinely hard. Eat ninety minutes before; this is the one session that is never done fasted.",
         weekdays: [2, 5],
@@ -656,7 +656,7 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
         scienceIds: ["walking-cognition", "zone-two"],
       }),
       training({
-        title: "Long walk  --  an hour and a quarter",
+        title: "Long walk · an hour and a quarter",
         detail:
           "One slower, longer outing a week, and the only session that asks for a Sunday. Somewhere with trees, if you have the choice.",
         weekdays: [0],
@@ -679,10 +679,10 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
   },
   {
     id: "hardcore",
-    name: "Hardcore  --  Track B",
+    name: "Hardcore · Track B",
     tagline: "Four lifting days, and a day built around carrying them.",
     description:
-      "The hardcore track on the earliest shape that still works: up an hour before sunrise, twelve Surya Namaskar as the morning warm-up, an upper/lower split four days a week, two conditioning days, one genuine rest day, and eight hours of sleep because that is what pays for the load. Every fourth week is a deload and the app will say so. Do not start here  --  it assumes months of consistent training and an afternoon you control.",
+      "The hardcore track on the earliest shape that still works: up an hour before sunrise, twelve Surya Namaskar as the morning warm-up, an upper/lower split four days a week, two conditioning days, one genuine rest day, and eight hours of sleep because that is what pays for the load. Every fourth week is a deload and the app will say so. Do not start here: it assumes months of consistent training and an afternoon you control.",
     wakeOffsetMinutes: -60,
     sleepTargetMinutes: 480,
     track: "hardcore",
@@ -704,7 +704,7 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
       meetings(45, 95),
       secondFocus(145, 35),
       training({
-        title: "Upper body  --  push and pull",
+        title: "Upper body · push and pull",
         detail:
           "Add two and a half kilos to a lift only once you have hit every prescribed rep of it. Fed, ninety minutes out.",
         weekdays: [1, 4],
@@ -713,7 +713,7 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
         fuel: "fed",
       }),
       training({
-        title: "Lower body  --  squat, hinge, carry",
+        title: "Lower body · squat, hinge, carry",
         detail:
           "Same progression rule, and the same warning: the last set is where the session is either won or thrown away.",
         weekdays: [3, 6],
@@ -722,9 +722,9 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
         fuel: "fed",
       }),
       training({
-        title: "Conditioning  --  intervals or hill repeats",
+        title: "Conditioning · intervals or hill repeats",
         detail:
-          "Forty minutes including the warm-up. A banana or three dates twenty minutes before  --  not almonds, because fat slows the stomach down.",
+          "Forty minutes including the warm-up. A banana or three dates twenty minutes before, not almonds, because fat slows the stomach down.",
         weekdays: [2, 5],
         offsetMinutes: -300,
         durationMinutes: 40,
@@ -732,7 +732,7 @@ export const ROUTINE_PRESETS: readonly RoutinePreset[] = [
         scienceIds: ["hiit-vo2max", "training-timing"],
       }),
       training({
-        title: "Rest day  --  walk, stretch, nothing heavy",
+        title: "Rest day · walk, stretch, nothing heavy",
         detail:
           "The adaptation happens now, not in the session. Skipping this is how week five turns into an injury.",
         weekdays: [0],

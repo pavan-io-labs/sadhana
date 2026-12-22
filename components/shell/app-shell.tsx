@@ -13,6 +13,8 @@ import type { ReactNode } from "react";
 
 import { DoshaStrip } from "@/components/shell/dosha-strip";
 import { CurrentViewLabel, SidebarNav, TabBarNav } from "@/components/shell/nav";
+import { OfflineBanner } from "@/components/shell/offline-banner";
+import { QuickLogBar } from "@/components/shell/quick-log-bar";
 
 /** A sunrise: the thing the whole app is anchored to. */
 function BrandMark() {
@@ -58,6 +60,8 @@ export function AppShell({
       >
         Skip to content
       </a>
+
+      <OfflineBanner />
 
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface-1/95 px-4 py-2.5 backdrop-blur lg:hidden">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -111,7 +115,7 @@ export function AppShell({
           </div>
         </aside>
 
-        <main id="main" className="min-w-0 flex-1 px-4 pb-6 pt-5 sm:px-6 lg:px-8 lg:py-8">
+        <main id="main" className="min-w-0 flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pt-8 lg:pb-24">
           <div className="mx-auto w-full max-w-4xl">{children}</div>
         </main>
       </div>
@@ -119,6 +123,8 @@ export function AppShell({
       <div className="sticky bottom-0 z-20 lg:hidden">
         <TabBarNav />
       </div>
+
+      <QuickLogBar timeZone={timeZone} />
     </div>
   );
 }

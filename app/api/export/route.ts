@@ -28,6 +28,8 @@ export async function GET() {
     data.gameResults = await db.select().from(schema.gameResults);
     data.papers = await db.select().from(schema.papers);
     data.scienceNotes = await db.select().from(schema.scienceNotes);
+    data.experiments = await db.select().from(schema.experiments);
+    data.experimentLogs = await db.select().from(schema.experimentLogs);
 
     return ok({
       exportedAt: new Date().toISOString(),

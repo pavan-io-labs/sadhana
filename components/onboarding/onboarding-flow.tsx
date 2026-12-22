@@ -32,7 +32,7 @@ const STEPS = [
     id: "sleep",
     title: "How you sleep",
     blurb:
-      "Wake time is chosen as a relationship to sunrise, not a clock time  --  so it stays correct in June and in December.",
+      "Wake time is chosen as a relationship to sunrise, not a clock time, so it stays correct in June and in December.",
   },
   {
     id: "track",

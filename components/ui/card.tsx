@@ -35,12 +35,12 @@ export function CardHeader({
 }) {
   const Heading = `h${level}` as "h1" | "h2" | "h3";
   return (
-    <header className="mb-3 flex items-start justify-between gap-3">
+    <header className="mb-4 flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <Heading className="text-sm font-semibold tracking-wide text-text-1 uppercase">
+        <Heading className="text-[0.8125rem] font-semibold tracking-[0.04em] text-text-1 uppercase">
           {title}
         </Heading>
-        {subtitle ? <p className="mt-1 text-sm text-text-3">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-1 text-xs leading-relaxed text-text-3">{subtitle}</p> : null}
       </div>
       {aside ? <div className="shrink-0">{aside}</div> : null}
     </header>

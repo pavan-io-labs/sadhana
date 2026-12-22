@@ -9,12 +9,14 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { renderSettings, dayInputFromSettings } from "@/lib/settings";
 import { buildDayPlan } from "@/lib/day";
-import { calendarDateInZone, toISODate, formatClock, formatDuration } from "@/lib/time";
+import { activeCaffeineMg, caffeineAtBedtime, clearsBelowMinute } from "@/lib/caffeine";
+import { CaffeineLogger, HydrationLogger, MealLogger } from "@/components/nourish/loggers";
+import { calendarDateInZone, toISODate, formatClock, formatDuration, minuteOfDayInZone } from "@/lib/time";
 import { nourishOn } from "@/lib/nourish";
 
 export const metadata = {
   title: "Nourish",
-  description: "Meals, caffeine, and hydration  --  timing is the thing being tracked.",
+  description: "Meals, caffeine, and hydration: timing is the thing being tracked.",
 };
 
 export default async function NourishPage() {
@@ -28,7 +30,7 @@ export default async function NourishPage() {
   const nourish = await nourishOn(todayISO);
   const clock24h = settings.clock24h;
 
-  const clock = (m: number | null) => (m === null ? " -- " : formatClock(m, { hour24: clock24h }));
+  const clock = (m: number | null) => (m === null ? "n/a" : formatClock(m, { hour24: clock24h }));
 
   // Caffeine cutoff from the day plan
   const bedtimeMinute = plan.personal.bedtime;
@@ -94,7 +96,7 @@ export default async function NourishPage() {
                       : "text-danger"
               }`}
             >
-              {dinnerGap !== null ? formatDuration(dinnerGap) : " -- "}
+              {dinnerGap !== null ? formatDuration(dinnerGap) : "n/a"}
             </span>
             {dinnerGap !== null && (
               <span className="text-xs text-text-3">
@@ -116,7 +118,7 @@ export default async function NourishPage() {
           </h3>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="nums text-2xl font-bold text-text-1">
-              {caffeineCutoff !== null ? clock(caffeineCutoff) : " -- "}
+              {caffeineCutoff !== null ? clock(caffeineCutoff) : "n/a"}
             </span>
           </div>
           <div className="mt-1 flex items-center gap-2">
@@ -131,7 +133,7 @@ export default async function NourishPage() {
                 }
               >
                 {caffeineStatus === "safe"
-                  ? "✓ safe"
+                  ? "Safe"
                   : caffeineStatus === "marginal"
                     ? "borderline"
                     : "past cutoff"}
@@ -143,6 +145,16 @@ export default async function NourishPage() {
               </span>
             )}
           </div>
+          {nourish.caffeine.length > 0 && (
+            <p className="nums mt-1.5 text-[11px] text-text-3">
+              ~{Math.round(activeCaffeineMg(nourish.caffeine, minuteOfDayInZone(now, settings.timeZone)))} mg active · ~
+              {Math.round(caffeineAtBedtime(nourish.caffeine, bedtimeMinute))} mg at bed
+              {(() => {
+                const clr = clearsBelowMinute(nourish.caffeine, 25);
+                return clr !== null ? ` · <25 mg by ${clock(clr)}` : "";
+              })()}
+            </p>
+          )}
         </Card>
 
         {/* Hydration */}
@@ -167,6 +179,13 @@ export default async function NourishPage() {
             {Math.round((waterMl / 2500) * 100)}% of 2.5 L target
           </p>
         </Card>
+      </div>
+
+      {/* Quick loggers */}
+      <div className="grid gap-3 md:grid-cols-3">
+        <MealLogger date={todayISO} currentMinute={minuteOfDayInZone(now, settings.timeZone)} />
+        <CaffeineLogger date={todayISO} currentMinute={minuteOfDayInZone(now, settings.timeZone)} />
+        <HydrationLogger date={todayISO} />
       </div>
 
       {/* Meals */}

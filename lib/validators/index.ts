@@ -200,6 +200,7 @@ export const settingsPatchSchema = z
     notifyEnabled: z.boolean(),
     caffeineCutoffHours: z.coerce.number().min(0).max(16),
     dinnerGapTargetMinutes: z.coerce.number().int().min(0).max(480),
+    mutedRules: z.array(z.string().trim().min(1).max(60)).max(50),
   })
   .partial();
 
