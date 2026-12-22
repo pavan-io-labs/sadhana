@@ -50,3 +50,33 @@ The app functions fully without any external API:
 - The curated science cards and videos are static data
 - The briefing is template-composed (no LLM)
 - Literature search and YouTube search are optional enhancements
+
+## Local MCP Server (Optional)
+
+`mcp/sadhana-mcp.mjs` exposes a local stdio Model Context Protocol (JSON-RPC 2.0) server against the same SQLite/libSQL database without adding any LLM dependency to the web app (preserving ADR-002).
+
+Tools exposed:
+- `get_settings`
+- `get_day_log`
+- `list_recent_logs`
+- `log_check_in`
+- `log_caffeine`
+- `log_hydration`
+- `list_experiments`
+
+Run directly with `npm run mcp`, or configure a compatible MCP client:
+
+```json
+{
+  "mcpServers": {
+    "sadhana": {
+      "command": "node",
+      "args": ["/path/to/sadhana/mcp/sadhana-mcp.mjs"],
+      "env": {
+        "SADHANA_DB_URL": "file:/path/to/sadhana/.data/sadhana.db"
+      }
+    }
+  }
+}
+```
+

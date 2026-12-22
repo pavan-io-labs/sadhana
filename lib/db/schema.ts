@@ -69,6 +69,8 @@ export const settings = sqliteTable("settings", {
   caffeineCutoffHours: real("caffeine_cutoff_hours").notNull().default(8.5),
   /** Minimum acceptable gap between last food and lights out, minutes. */
   dinnerGapTargetMinutes: integer("dinner_gap_target_minutes").notNull().default(180),
+  /** Rule ids silenced by the user in Settings. */
+  mutedRules: text("muted_rules", { mode: "json" }).$type<string[]>().notNull().default([]),
 
   onboardedAt: text("onboarded_at"),
   createdAt: text("created_at").notNull().$defaultFn(nowIso),
@@ -488,6 +490,47 @@ export const notificationLog = sqliteTable(
 
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 
+/* ---------------------------------------------------------- n-of-1 experiments */
+
+export const experiments = sqliteTable("experiments", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  protocolSlug: text("protocol_slug").notNull(),
+  title: text("title").notNull(),
+  armA: text("arm_a").notNull(),
+  armB: text("arm_b").notNull(),
+  outcomeMetric: text("outcome_metric", {
+    enum: ["sleepMinutes", "pvtMedianRt", "restingHr", "sleepQuality", "energy"],
+  }).notNull(),
+  startedOn: text("started_on").notNull(),
+  durationDays: integer("duration_days").notNull().default(14),
+  status: text("status", { enum: ["active", "completed", "archived"] })
+    .notNull()
+    .default("active"),
+  createdAt: text("created_at").notNull().$defaultFn(nowIso),
+});
+
+export const experimentLogs = sqliteTable(
+  "experiment_logs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    experimentId: integer("experiment_id")
+      .notNull()
+      .references(() => experiments.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    arm: text("arm", { enum: ["A", "B"] }).notNull(),
+    value: real("value"),
+    note: text("note").notNull().default(""),
+    createdAt: text("created_at").notNull().$defaultFn(nowIso),
+  },
+  (table) => [
+    uniqueIndex("experiment_logs_unique").on(table.experimentId, table.date),
+    index("experiment_logs_exp_idx").on(table.experimentId),
+  ],
+);
+
+export type Experiment = typeof experiments.$inferSelect;
+export type ExperimentLog = typeof experimentLogs.$inferSelect;
+
 /** Every table, for the export/import and wipe endpoints. */
 export const allTables = {
   settings,
@@ -506,4 +549,6 @@ export const allTables = {
   scienceNotes,
   pushSubscriptions,
   notificationLog,
+  experiments,
+  experimentLogs,
 } as const;

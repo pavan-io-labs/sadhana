@@ -78,6 +78,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: "M3 3v18h18 M7 16l4-8 4 5 5-9",
   },
   {
+    href: "/experiments",
+    label: "Experiments",
+    blurb: "N-of-1 crossover trials",
+    icon: "M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3 M7.5 15h9",
+  },
+  {
     href: "/settings",
     label: "Settings",
     blurb: "Location, muhurta mode, sleep",
@@ -95,13 +101,8 @@ export function activeNavItem(pathname: string): NavItem | undefined {
 
 /**
  * The routes that exist right now, nav or not.
- *
- * Blocks carry their own `href`  --  the shipped presets point at `/practice`, `/train`,
- * `/nourish`, `/mindgym/pvt` and `/briefing`  --  and those views arrive in later phases. Until
- * they do the link is simply not drawn, for the same reason `NAV_ITEMS` is short. Add the
- * prefix here in the same change that lands the page.
  */
-const LIVE_ROUTES: readonly string[] = ["/", "/settings", "/timeline", "/train", "/practice", "/nourish", "/mindgym", "/science", "/insights", "/briefing", "/selftest"];
+const LIVE_ROUTES: readonly string[] = ["/", "/settings", "/timeline", "/train", "/practice", "/nourish", "/mindgym", "/science", "/insights", "/experiments", "/briefing", "/selftest"];
 
 export function isLiveRoute(href: string): boolean {
   return LIVE_ROUTES.some(
